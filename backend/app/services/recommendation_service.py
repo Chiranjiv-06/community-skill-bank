@@ -3,8 +3,7 @@ app/services/recommendation_service.py
 
 Deterministic, rule-based Recommendation Engine for Community Skill Bank (Module 14).
 Transforms Module 6 matching scores into prioritized administrative recommendations
-by layering staffing need, requirement urgency, assignment deduplication, and credential
-verification metadata without AI/ML or stochastic scoring.
+with constant-query batch aggregation (eliminates N+1 query bottlenecks).
 """
 
 from typing import List, Dict, Optional, Set
@@ -12,7 +11,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
-from app.models.models import Emergency, Skill
+from app.models.models import Emergency
 from app.models.emergency_requirement import EmergencyRequirement
 from app.models.emergency_assignment import EmergencyAssignment
 from app.models.volunteer_certification import VolunteerCertification
@@ -22,10 +21,9 @@ from app.schemas.schemas import (
     EmergencyRecommendationsResponse,
     VolunteerRecommendationOut,
     PrimaryRequirementRecommendation,
-    MatchedRequirementInfo,
-    ScoreBreakdown,
 )
 from app.services.matching_service import match_volunteers_for_emergency
+from app.utils.taxonomy import normalize_availability
 
 URGENCY_RANK = {
     "critical": 4,
@@ -53,12 +51,10 @@ def generate_volunteer_recommendations(
     - Reuses Module 6 matching engine as the source of truth for candidate eligibility and 100-pt matching score.
     - Excludes volunteers already actively assigned to the emergency (Module 7).
     - Prioritizes staffing requirements with remaining unfilled headcount and higher urgency.
-    - Enriches recommendations with verified credential and service metadata from Modules 8-9.
-    - Produces deterministic, explainable recommendation reasons.
+    - Enriches recommendations with verified credential and service metadata via batch SQL queries.
     """
     requirements: List[EmergencyRequirement] = emergency.requirements or []
 
-    # If no requirements exist, return clean zero-recommendation response
     if len(requirements) == 0:
         return EmergencyRecommendationsResponse(
             emergency_id=emergency.id,
@@ -72,9 +68,7 @@ def generate_volunteer_recommendations(
             recommendations=[],
         )
 
-    # -------------------------------------------------------------
-    # 1. MODULE 7 ASSIGNMENT & REQUIREMENT FULFILLMENT STATE
-    # -------------------------------------------------------------
+    # 1. Assignment & Requirement Fulfillment State
     assignments = (
         db.query(EmergencyAssignment)
         .filter(EmergencyAssignment.emergency_id == emergency.id)
@@ -91,7 +85,6 @@ def generate_volunteer_recommendations(
     req_remaining_map: Dict[int, int] = {}
     req_urgency_map: Dict[int, str] = {}
     req_obj_map: Dict[int, EmergencyRequirement] = {}
-
     unfilled_reqs_count = 0
 
     for req in requirements:
@@ -108,70 +101,86 @@ def generate_volunteer_recommendations(
 
     all_fulfilled = (unfilled_reqs_count == 0)
 
-    # -------------------------------------------------------------
-    # 2. REUSE MODULE 6 MATCHING ENGINE
-    # -------------------------------------------------------------
+    # 2. Reuse Module 6 Matching Engine
     match_response = match_volunteers_for_emergency(
         db=db,
         emergency=emergency,
         radius_km=radius_km,
         min_score=min_score,
-        limit=200,  # Query candidate pool for recommendation ranking
+        limit=200,
     )
 
-    candidates = match_response.matches
-    today = date.today()
+    eligible_candidates = [
+        c for c in match_response.matches if c.volunteer_id not in active_assigned_vol_ids
+    ]
+    candidate_ids = [c.volunteer_id for c in eligible_candidates]
 
-    recommendations: List[VolunteerRecommendationOut] = []
+    # Batch-load availability, verified cert counts, and service hours (O(1) SQL queries, no N+1)
+    availability_map: Dict[int, Optional[str]] = {}
+    cert_count_map: Dict[int, int] = {}
+    service_hours_map: Dict[int, float] = {}
 
-    for cand in candidates:
-        # A. Filter out volunteers already actively assigned to this emergency
-        if cand.volunteer_id in active_assigned_vol_ids:
-            continue
+    if candidate_ids:
+        today = date.today()
 
-        # Fetch candidate user record for availability & location metadata
-        user_record = db.query(User).filter(User.id == cand.volunteer_id).first()
-        avail_str = user_record.availability if user_record else None
+        user_rows = (
+            db.query(User.id, User.availability)
+            .filter(User.id.in_(candidate_ids))
+            .all()
+        )
+        availability_map = {
+            uid: normalize_availability(avail) for uid, avail in user_rows
+        }
 
-        # Fetch Module 8 active verified certifications count
-        verified_certs_count = (
-            db.query(VolunteerCertification)
+        cert_rows = (
+            db.query(
+                VolunteerCertification.user_id,
+                func.count(VolunteerCertification.id),
+            )
             .filter(
-                VolunteerCertification.user_id == cand.volunteer_id,
+                VolunteerCertification.user_id.in_(candidate_ids),
                 VolunteerCertification.verification_status == "verified",
                 or_(
                     VolunteerCertification.expiry_date.is_(None),
                     VolunteerCertification.expiry_date >= today,
                 ),
             )
-            .count()
+            .group_by(VolunteerCertification.user_id)
+            .all()
         )
+        cert_count_map = {uid: int(cnt) for uid, cnt in cert_rows}
 
-        # Fetch Module 9 verified service hours
-        service_hours_res = (
-            db.query(func.coalesce(func.sum(AssignmentFeedback.hours_served), 0.0))
-            .filter(AssignmentFeedback.volunteer_id == cand.volunteer_id)
-            .scalar()
+        hours_rows = (
+            db.query(
+                AssignmentFeedback.volunteer_id,
+                func.coalesce(func.sum(AssignmentFeedback.hours_served), 0.0),
+            )
+            .filter(AssignmentFeedback.volunteer_id.in_(candidate_ids))
+            .group_by(AssignmentFeedback.volunteer_id)
+            .all()
         )
-        verified_hours = float(service_hours_res or 0.0)
+        service_hours_map = {uid: float(hrs or 0.0) for uid, hrs in hours_rows}
 
-        # -------------------------------------------------------------
-        # 3. IDENTIFY PRIMARY REQUIREMENT & PRIORITIZATION
-        # -------------------------------------------------------------
-        matched_req_ids = [m.requirement_id for m in cand.matched_requirements if m.requirement_id in req_obj_map]
+    recommendations: List[VolunteerRecommendationOut] = []
+
+    for cand in eligible_candidates:
+        avail_str = availability_map.get(cand.volunteer_id)
+        verified_certs_count = cert_count_map.get(cand.volunteer_id, 0)
+        verified_hours = service_hours_map.get(cand.volunteer_id, 0.0)
+
+        matched_req_ids = [
+            m.requirement_id for m in cand.matched_requirements if m.requirement_id in req_obj_map
+        ]
 
         if not matched_req_ids:
             continue
 
-        # Separate matched requirements into unfilled vs fulfilled
         unfilled_matches = [r_id for r_id in matched_req_ids if req_remaining_map.get(r_id, 0) > 0]
         fulfilled_matches = [r_id for r_id in matched_req_ids if req_remaining_map.get(r_id, 0) == 0]
 
         if only_unfulfilled and not unfilled_matches:
             continue
 
-        # Pick primary requirement:
-        # Prioritize unfilled requirements first, then highest urgency, then highest remaining needed
         if unfilled_matches:
             best_req_id = max(
                 unfilled_matches,
@@ -200,9 +209,6 @@ def generate_volunteer_recommendations(
             is_unfilled=is_unfilled_flag,
         )
 
-        # -------------------------------------------------------------
-        # 4. EXPLAINABLE RECOMMENDATION REASONS
-        # -------------------------------------------------------------
         reasons: List[str] = [
             f"Rule-based recommendation for {primary_req_obj.skill_category} requirement ({cand.match_score}/100 match score).",
         ]
@@ -210,15 +216,20 @@ def generate_volunteer_recommendations(
         if primary_req_obj.skill_title:
             reasons.append(f"Satisfies specific requested skill title: '{primary_req_obj.skill_title}'.")
 
-        # Find matching details for primary requirement
-        primary_match_info = next((m for m in cand.matched_requirements if m.requirement_id == best_req_id), None)
+        primary_match_info = next(
+            (m for m in cand.matched_requirements if m.requirement_id == best_req_id), None
+        )
         if primary_match_info:
-            reasons.append(f"Volunteer proficiency level is '{primary_match_info.proficiency}' with {primary_match_info.experience_years} years experience.")
+            reasons.append(
+                f"Volunteer proficiency level is '{primary_match_info.proficiency}' with {primary_match_info.experience_years} years experience."
+            )
 
         reasons.append(f"Distance: {cand.distance_km} km from incident location.")
 
         if is_unfilled_flag:
-            reasons.append(f"Target requirement has {primary_remaining} remaining volunteer slot(s) needed (Urgency: {primary_req_obj.urgency}).")
+            reasons.append(
+                f"Target requirement has {primary_remaining} remaining volunteer slot(s) needed (Urgency: {primary_req_obj.urgency})."
+            )
         else:
             reasons.append("Target requirement is currently 100% staffed with active responders.")
 
@@ -230,7 +241,6 @@ def generate_volunteer_recommendations(
         if cand.volunteer_id in pending_vol_ids:
             reasons.append("Volunteer currently has a pending invitation for this emergency incident.")
 
-        # Recommendation score matches authoritative Module 6 score
         rec_out = VolunteerRecommendationOut(
             volunteer_id=cand.volunteer_id,
             full_name=cand.full_name,
@@ -252,18 +262,9 @@ def generate_volunteer_recommendations(
 
         recommendations.append(rec_out)
 
-    # -------------------------------------------------------------
-    # 5. DETERMINISTIC PRIORITIZED ORDERING
-    # -------------------------------------------------------------
-    # Ordering tuple:
-    # 1. Primary requirement is unfilled (True before False)
-    # 2. Urgency rank of primary requirement (Critical=4, High=3, Medium=2, Low=1)
-    # 3. Matching score DESC
-    # 4. Verified certifications count DESC
-    # 5. Distance ASC
     recommendations.sort(
         key=lambda r: (
-            not r.primary_requirement.is_unfilled,  # False (0) sorts before True (1)
+            not r.primary_requirement.is_unfilled,
             -URGENCY_RANK.get(_clean(r.primary_requirement.urgency), 2),
             -r.matching_score,
             -r.verified_certifications_count,

@@ -1,0 +1,4 @@
+method,oracle_eligible_count,predicted_count,true_positives,eligibility_violations_fp,missed_eligible_fn,precision,recall,f1_score,violation_rate_pct
+Naive Proximity Baseline,5,5,0,5,5,0.0,0.0,0.0,100.0
+Keyword-Skill Only Baseline,5,54,5,49,0,0.0926,1.0,0.1695,90.74
+Remediated Two-Stage Engine,5,5,5,0,0,1.0,1.0,1.0,0.0

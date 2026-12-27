@@ -224,10 +224,10 @@ export const offlineSyncService = {
           mutation.error = null;
           processedCount++;
         } else {
-          // Sync failure
+          // Sync failure (stop retrying immediately on explicit non-retryable rejection)
           mutation.retryCount = (mutation.retryCount || 0) + 1;
           mutation.error = result.error || 'Synchronization failed.';
-          if (mutation.retryCount >= (mutation.maxRetries || 3)) {
+          if (result.retryable === false || mutation.retryCount >= (mutation.maxRetries || 3)) {
             mutation.status = SYNC_STATUSES.FAILED;
           } else {
             mutation.status = SYNC_STATUSES.PENDING;

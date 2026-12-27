@@ -2,9 +2,13 @@
 app/services/matching_service.py
 
 Deterministic, rule-based volunteer matching engine for Community Skill Bank.
-Evaluates disaster response requirements against eligible candidate pools using a two-stage pipeline.
+Evaluates disaster response requirements against eligible candidate pools using a two-stage pipeline:
+- Stage 1: Hard eligibility (active status, availability, volunteer role, spatial radius & travel capacity,
+           canonical skill/proficiency fit, and verified non-expired credentials when required).
+- Stage 2: Deterministic 100-point scoring (Skill Fit: 40, Proficiency: 25, Experience: 15, Proximity: 20).
 """
 
+from datetime import date
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session, joinedload
 from fastapi import HTTPException, status
@@ -12,7 +16,7 @@ from fastapi import HTTPException, status
 from app.models.models import Emergency, Skill
 from app.models.emergency_requirement import EmergencyRequirement
 from app.models.user import User
-from app.models.volunteer_profile import VolunteerProfile
+from app.models.volunteer_certification import VolunteerCertification
 from app.schemas.schemas import (
     EmergencyMatchResponse,
     VolunteerMatchOut,
@@ -20,19 +24,18 @@ from app.schemas.schemas import (
     ScoreBreakdown,
 )
 from app.services.location_service import (
+    bounding_box_bounds,
     haversine_distance,
     validate_coordinates,
     DEFAULT_MAX_TRAVEL_DISTANCE_KM,
     ELIGIBLE_VOLUNTEER_ROLES,
 )
-
-# Ordinal mapping for proficiency levels
-PROFICIENCY_TIERS: Dict[str, int] = {
-    "beginner": 1,
-    "intermediate": 2,
-    "advanced": 3,
-    "expert": 4,
-}
+from app.utils.taxonomy import (
+    PROFICIENCY_TIERS,
+    normalize_availability,
+    normalize_category,
+    normalize_proficiency,
+)
 
 GENERAL_ASSISTANCE_CATEGORY = "general emergency assistance"
 
@@ -40,6 +43,25 @@ GENERAL_ASSISTANCE_CATEGORY = "general emergency assistance"
 def _clean(val: Optional[str]) -> str:
     """Normalize text: stripped, lowercase."""
     return val.strip().lower() if val else ""
+
+
+def _has_verified_active_credential(
+    certs: List[VolunteerCertification],
+    skill_id: Optional[int],
+    today: date,
+) -> bool:
+    """
+    Check whether the candidate holds at least one non-expired, verified credential.
+    If skill_id is specified, matches credentials linked to that skill OR general unlinked credentials.
+    """
+    for cert in certs:
+        if cert.verification_status != "verified":
+            continue
+        if cert.expiry_date is not None and cert.expiry_date < today:
+            continue
+        if skill_id is None or cert.skill_id is None or cert.skill_id == skill_id:
+            return True
+    return False
 
 
 def match_volunteers_for_emergency(
@@ -51,7 +73,7 @@ def match_volunteers_for_emergency(
 ) -> EmergencyMatchResponse:
     """
     Two-stage rule-based matching engine:
-    Stage 1: Hard capability, role, coordinate, travel radius, and requirement filtering.
+    Stage 1: Hard capability, role, availability, coordinate, travel radius, and credential filtering.
     Stage 2: Deterministic 100-point scoring on qualified candidates (Skill: 40, Prof: 25, Exp: 15, Prox: 20).
     """
     if not validate_coordinates(emergency.latitude, emergency.longitude):
@@ -63,7 +85,6 @@ def match_volunteers_for_emergency(
     requirements: List[EmergencyRequirement] = emergency.requirements
     total_reqs = len(requirements)
 
-    # If no requirements defined, return clean zero-match response (no fallback to proximity discovery)
     if total_reqs == 0:
         return EmergencyMatchResponse(
             emergency_id=emergency.id,
@@ -75,22 +96,32 @@ def match_volunteers_for_emergency(
             matches=[],
         )
 
-    # Query active volunteer pool with eager loaded skills and volunteer profiles
+    min_lat, max_lat, min_lon, max_lon = bounding_box_bounds(
+        emergency.latitude, emergency.longitude, radius_km
+    )
+
+    # Single eager-loaded spatial-bounded query (prevents N+1 skill/profile/cert queries)
     candidates = (
         db.query(User)
         .options(
             joinedload(User.skills),
             joinedload(User.volunteer_profile),
+            joinedload(User.certifications_structured),
         )
         .filter(
             User.role.in_(ELIGIBLE_VOLUNTEER_ROLES),
             User.is_active.is_(True),
             User.latitude.isnot(None),
             User.longitude.isnot(None),
+            User.latitude >= min_lat,
+            User.latitude <= max_lat,
+            User.longitude >= min_lon,
+            User.longitude <= max_lon,
         )
         .all()
     )
 
+    today = date.today()
     matched_volunteers: List[VolunteerMatchOut] = []
 
     for cand in candidates:
@@ -100,7 +131,10 @@ def match_volunteers_for_emergency(
         if not validate_coordinates(cand.latitude, cand.longitude):
             continue
 
-        # Spatial distance check
+        # Exclude explicitly unavailable or busy responders
+        if normalize_availability(cand.availability) in ("unavailable", "busy"):
+            continue
+
         distance = haversine_distance(
             emergency.latitude,
             emergency.longitude,
@@ -108,11 +142,9 @@ def match_volunteers_for_emergency(
             cand.longitude,
         )
 
-        # 1. Incident search radius check
         if distance > radius_km:
             continue
 
-        # 2. Volunteer max travel capacity check
         profile = cand.volunteer_profile
         max_travel = DEFAULT_MAX_TRAVEL_DISTANCE_KM
         if profile is not None and profile.max_travel_distance_km is not None and profile.max_travel_distance_km > 0:
@@ -121,79 +153,75 @@ def match_volunteers_for_emergency(
         if distance > max_travel:
             continue
 
-        # 3. Requirement capability matching
         satisfied_reqs: List[MatchedRequirementInfo] = []
         req_evaluations: List[Dict[str, Any]] = []
 
         cand_skills: List[Skill] = cand.skills or []
+        cand_certs: List[VolunteerCertification] = cand.certifications_structured or []
 
         for req in requirements:
-            req_cat_norm = _clean(req.skill_category)
+            req_cat_canonical = normalize_category(req.skill_category)
+            req_cat_norm = _clean(req_cat_canonical)
             req_title_norm = _clean(req.skill_title)
-            req_tier = PROFICIENCY_TIERS.get(_clean(req.min_proficiency), 2)
+            req_tier = PROFICIENCY_TIERS.get(normalize_proficiency(req.min_proficiency), 2)
+            requires_verification = bool(getattr(req, "requires_verification", False))
 
             best_skill_for_req: Optional[Skill] = None
-            best_skill_tier = 0
+            best_rank_tuple = (0, -1)  # (proficiency_tier, experience_years)
 
-            # A. Check registered skills
+            # A. Check registered skills using canonicalized categories
             for skill in cand_skills:
-                skill_cat_norm = _clean(skill.category)
+                skill_cat_norm = _clean(normalize_category(skill.category))
                 skill_title_norm = _clean(skill.title)
-                skill_tier = PROFICIENCY_TIERS.get(_clean(skill.proficiency), 2)
+                skill_tier = PROFICIENCY_TIERS.get(normalize_proficiency(skill.proficiency), 2)
+                skill_exp = max(0, skill.experience_years or 0)
 
-                # Must match category
                 if skill_cat_norm != req_cat_norm:
                     continue
 
-                # If requirement specifies a title, skill title must match exactly (normalized)
                 if req_title_norm and skill_title_norm != req_title_norm:
                     continue
 
-                # Must meet minimum required proficiency
                 if skill_tier < req_tier:
                     continue
 
-                # Pick highest tier skill for this requirement
-                if skill_tier > best_skill_tier:
-                    best_skill_tier = skill_tier
+                # Credential check if requirement mandates verified non-expired credentials
+                if requires_verification and not _has_verified_active_credential(cand_certs, skill.id, today):
+                    continue
+
+                rank_tuple = (skill_tier, skill_exp)
+                if rank_tuple > best_rank_tuple:
+                    best_rank_tuple = rank_tuple
                     best_skill_for_req = skill
 
-            # B. Check citizen volunteer generic assistance exception
+            # B. Safe general-assistance exception for non-credential-gated generic requests
             is_generic_assistance = (req_cat_norm == GENERAL_ASSISTANCE_CATEGORY)
             matched_via_citizen_generic = False
 
-            if not best_skill_for_req and is_generic_assistance:
-                # Citizen volunteers qualify for General Emergency Assistance without registered skills
+            if not best_skill_for_req and is_generic_assistance and not requires_verification:
                 matched_via_citizen_generic = True
 
-            # If qualified for this requirement, calculate independent requirement score
             if best_skill_for_req or matched_via_citizen_generic:
                 # -------------------------------------------------------------
-                # STAGE 2: 100-POINT SCORING (For Qualified Candidate)
+                # STAGE 2: 100-POINT SCORING
                 # -------------------------------------------------------------
                 if best_skill_for_req:
                     matched_title = best_skill_for_req.title
-                    matched_prof_str = best_skill_for_req.proficiency or "intermediate"
-                    cand_tier = PROFICIENCY_TIERS.get(_clean(matched_prof_str), 2)
+                    matched_prof_str = normalize_proficiency(best_skill_for_req.proficiency)
+                    cand_tier = PROFICIENCY_TIERS.get(matched_prof_str, 2)
                     cand_exp = max(0, best_skill_for_req.experience_years or 0)
 
                     # 1. Skill Fit (Max 40 pts)
-                    # 30 pts for category match + 10 pts for matching exact title
-                    skill_fit_score = 30.0
-                    if req_title_norm and _clean(best_skill_for_req.title) == req_title_norm:
-                        skill_fit_score = 40.0
-                    elif not req_title_norm:
-                        skill_fit_score = 40.0
+                    skill_fit_score = 40.0
 
                     # 2. Proficiency (Max 25 pts)
-                    # 15 pts for meeting min proficiency + 5 pts per tier above min (strictly capped at 25.0)
                     prof_score = min(25.0, 15.0 + max(0.0, 5.0 * (cand_tier - req_tier)))
 
                     # 3. Experience (Max 15 pts)
                     exp_score = min(15.0, round(1.5 * min(10, cand_exp), 2))
 
                 else:
-                    # General Emergency Assistance baseline for unspecialized citizen volunteers
+                    # Baseline for unspecialized general emergency assistance
                     matched_title = "General Volunteer Support"
                     matched_prof_str = "intermediate"
                     cand_exp = 0
@@ -204,13 +232,12 @@ def match_volunteers_for_emergency(
                 # 4. Proximity (Max 20 pts)
                 proximity_score = min(20.0, round(20.0 * max(0.0, 1.0 - (distance / radius_km)), 2))
 
-                # Total score strictly capped at 100.0
                 total_req_score = min(100.0, round(skill_fit_score + prof_score + exp_score + proximity_score, 2))
 
                 satisfied_reqs.append(
                     MatchedRequirementInfo(
                         requirement_id=req.id,
-                        skill_category=req.skill_category,
+                        skill_category=req_cat_canonical,
                         matched_skill_title=matched_title,
                         proficiency=matched_prof_str,
                         experience_years=cand_exp,
@@ -227,7 +254,6 @@ def match_volunteers_for_emergency(
                     ),
                 })
 
-        # If candidate satisfied at least one requirement
         if satisfied_reqs and req_evaluations:
             # Highest valid requirement score as primary ranking score (never sum scores)
             best_eval = max(req_evaluations, key=lambda x: x["score"])
@@ -250,10 +276,8 @@ def match_volunteers_for_emergency(
                     )
                 )
 
-    # Sort candidates strictly by match_score DESC, distance_km ASC
     matched_volunteers.sort(key=lambda v: (-v.match_score, v.distance_km))
 
-    # Apply limit
     final_matches = matched_volunteers[:limit]
 
     return EmergencyMatchResponse(

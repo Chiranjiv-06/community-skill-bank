@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { notificationService } from '../services/notificationService';
 import { realtimeService } from '../services/realtimeService';
+import { syncAdapter } from '../services/syncAdapter';
 import { useAuth } from './AuthContext';
 
 const NotificationContext = createContext(null);
@@ -58,9 +59,17 @@ export const NotificationProvider = ({ children }) => {
       fetchNotifications();
     });
 
-    // Subscribe to connection state changes
-    const unsubscribeConnection = realtimeService.subscribe('CONNECTION_STATE_CHANGED', (state) => {
+    // Subscribe to connection state changes and recover missed notifications on reconnect
+    const unsubscribeConnection = realtimeService.subscribe('CONNECTION_STATE_CHANGED', async (state) => {
       setConnectionState(state);
+      if (isAuthenticated && (state?.status === 'connected' || state?.status === 'online')) {
+        try {
+          await syncAdapter.fetchSyncNotifications();
+        } catch {
+          // ignore catch-up errors and rely on standard fetch
+        }
+        fetchNotifications();
+      }
     });
 
     return () => {

@@ -136,60 +136,89 @@ export const syncAdapter = {
         actionPayload = {
           availability: payload.availability || 'available'
         };
+      } else if (entityType === 'skill' && operation === 'CREATE') {
+        actionType = 'skill_create';
+        actionPayload = {
+          title: payload.name || payload.title,
+          category: payload.category,
+          description: payload.experience || payload.description,
+          experience_years: Number(payload.experience_years) || 1,
+          proficiency: payload.proficiency || 'intermediate'
+        };
       }
 
-      if (actionType) {
-        try {
-          const syncRes = await this.syncBatchWithBackend([
-            {
-              client_action_id: mutation.id || `act-${Date.now()}`,
-              action_type: actionType,
-              payload: actionPayload
-            }
-          ]);
+      if (!actionType) {
+        return {
+          success: false,
+          conflict: false,
+          retryable: false,
+          error: `Offline batch sync for ${entityType}/${operation} is not supported; please submit online.`
+        };
+      }
 
-          if (syncRes) {
-            if (syncRes.conflicts && syncRes.conflicts.length > 0) {
-              const c = syncRes.conflicts[0];
-              return {
-                success: false,
-                conflict: true,
-                conflictInfo: {
-                  conflictType: CONFLICT_TYPES.CONCURRENT_UPDATE,
-                  localVersion: { ...payload },
-                  remoteVersion: c.server_state || {},
-                  entity: { entityType, entityId },
-                  resolutionStatus: 'pending_resolution'
-                },
-                error: c.reason || 'Server-detected conflict'
-              };
-            }
+      try {
+        const syncRes = await this.syncBatchWithBackend([
+          {
+            client_action_id: mutation.id || `act-${Date.now()}`,
+            action_type: actionType,
+            payload: actionPayload
+          }
+        ]);
 
-            if (syncRes.rejected && syncRes.rejected.length > 0) {
-              const r = syncRes.rejected[0];
-              return {
-                success: false,
-                conflict: false,
-                retryable: false,
-                error: r.error || 'Server rejected action'
-              };
-            }
-
+        if (syncRes) {
+          if (syncRes.conflicts && syncRes.conflicts.length > 0) {
+            const c = syncRes.conflicts[0];
             return {
-              success: true,
-              syncedAt: syncRes.server_time || new Date().toISOString(),
-              entityType,
-              entityId,
-              operation
+              success: false,
+              conflict: true,
+              conflictInfo: {
+                conflictType: CONFLICT_TYPES.CONCURRENT_UPDATE,
+                localVersion: { ...payload },
+                remoteVersion: c.server_state || {},
+                entity: { entityType, entityId },
+                resolutionStatus: 'pending_resolution'
+              },
+              error: c.reason || 'Server-detected conflict'
             };
           }
-        } catch (err) {
-          console.warn(`[syncAdapter] Backend action sync failed for ${mutation.id}:`, err.message);
+
+          if (syncRes.rejected && syncRes.rejected.length > 0) {
+            const r = syncRes.rejected[0];
+            return {
+              success: false,
+              conflict: false,
+              retryable: false,
+              error: r.error || 'Server rejected action'
+            };
+          }
+
+          return {
+            success: true,
+            syncedAt: syncRes.server_time || new Date().toISOString(),
+            entityType,
+            entityId,
+            operation
+          };
         }
+      } catch (err) {
+        console.warn(`[syncAdapter] Backend action sync failed for ${mutation.id}:`, err.message);
+        return {
+          success: false,
+          conflict: false,
+          retryable: true,
+          error: err.message || 'Server sync failed; queued for retry.'
+        };
       }
+
+      return {
+        success: false,
+        conflict: false,
+        retryable: true,
+        error: 'Empty synchronization response from server.'
+      };
     }
 
-    // Standard successful sync processing fallback
+    // Isolated unauthenticated offline/test mode only
     return {
       success: true,
       syncedAt: new Date().toISOString(),

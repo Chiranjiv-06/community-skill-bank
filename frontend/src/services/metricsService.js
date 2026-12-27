@@ -10,6 +10,8 @@
 
 import { INITIAL_DEV_METRICS } from '../data/devMetrics.js';
 import api from './api.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_metrics';
 
@@ -35,18 +37,18 @@ const getStoredMetrics = () => {
 /**
  * Normalize backend operational metrics into UI telemetry structure
  */
-const normalizeBackendMetrics = (b, fallback) => {
-  const total = b.requests_total || fallback.requests.total;
-  const failed = b.errors_total ?? fallback.errors.count;
-  const successful = (b.status_distribution?.['2xx'] || 0) + (b.status_distribution?.['3xx'] || 0) || (total - failed);
+const normalizeBackendMetrics = (b) => {
+  const total = b.requests_total ?? 0;
+  const failed = b.errors_total ?? 0;
+  const successful = (b.status_distribution?.['2xx'] || 0) + (b.status_distribution?.['3xx'] || 0) || Math.max(0, total - failed);
   const successRate = total > 0 ? Number(((successful / total) * 100).toFixed(2)) : 100;
   const errorRate = total > 0 ? Number(((failed / total) * 100).toFixed(2)) : 0;
 
-  const avgLatency = b.average_latency_ms != null ? Number(b.average_latency_ms.toFixed(1)) : fallback.latency.avgMs;
-  const p95Latency = Number((avgLatency * 1.6).toFixed(1));
-  const p99Latency = Number((avgLatency * 2.4).toFixed(1));
+  const avgLatency = b.average_latency_ms != null ? Number(b.average_latency_ms.toFixed(1)) : 0;
+  const p95Latency = b.p95_latency_ms != null ? Number(b.p95_latency_ms.toFixed(1)) : Number((avgLatency * 1.6).toFixed(1));
+  const p99Latency = b.p99_latency_ms != null ? Number(b.p99_latency_ms.toFixed(1)) : Number((avgLatency * 2.4).toFixed(1));
 
-  const uptimeSec = b.uptime_seconds != null ? Math.round(b.uptime_seconds) : fallback.health.uptimeSeconds;
+  const uptimeSec = b.uptime_seconds != null ? Math.round(b.uptime_seconds) : 0;
   const isHealthy = failed < 500;
 
   const errorsByType = [
@@ -58,43 +60,43 @@ const normalizeBackendMetrics = (b, fallback) => {
     health: {
       status: isHealthy ? 'Healthy' : 'Degraded',
       uptimeSeconds: uptimeSec,
-      uptimePercentage: fallback.health.uptimePercentage,
+      uptimePercentage: null,
       lastCheck: new Date().toISOString(),
-      components: fallback.health.components
+      components: b.components || []
     },
     requests: {
       total,
       successful,
       failed,
       successRate,
-      trend: fallback.requests.trend
+      trend: []
     },
     errors: {
       count: failed,
       errorRate,
-      byType: errorsByType.length > 0 ? errorsByType : fallback.errors.byType
+      byType: errorsByType
     },
     latency: {
       avgMs: avgLatency,
       p95Ms: p95Latency,
       p99Ms: p99Latency,
-      trend: fallback.latency.trend
+      trend: []
     },
     webSockets: {
-      activeConnections: b.active_websockets ?? fallback.webSockets.activeConnections,
-      messagesDispatched: fallback.webSockets.messagesDispatched,
-      channels: fallback.webSockets.channels
+      activeConnections: b.active_websockets ?? 0,
+      messagesDispatched: b.messages_dispatched ?? 0,
+      channels: []
     },
     syncConflicts: {
-      total: b.sync_conflicts ?? fallback.syncConflicts.total,
-      resolved: fallback.syncConflicts.resolved,
-      unresolved: fallback.syncConflicts.unresolved,
-      resolutionRate: fallback.syncConflicts.resolutionRate
+      total: b.sync_conflicts ?? 0,
+      resolved: b.sync_resolved ?? 0,
+      unresolved: b.sync_conflicts ?? 0,
+      resolutionRate: null
     },
     simulationRuns: {
-      total: b.simulation_runs ?? fallback.simulationRuns.total,
-      recentLast24h: fallback.simulationRuns.recentLast24h,
-      successRate: fallback.simulationRuns.successRate
+      total: b.simulation_runs ?? 0,
+      recentLast24h: b.simulation_runs_24h ?? 0,
+      successRate: null
     },
     isLive: true
   };
@@ -109,12 +111,16 @@ export const metricsService = {
       try {
         const live = await api.get('/api/admin/metrics');
         if (live && typeof live === 'object') {
-          const fallback = getStoredMetrics();
-          return normalizeBackendMetrics(live, fallback);
+          return normalizeBackendMetrics(live);
         }
       } catch (err) {
-        console.warn('[metricsService] Live /api/admin/metrics failed, using fallback:', err?.message || err);
+        if (!shouldAllowMockFallback({ hasToken: true, isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
+        console.warn('[metricsService] Live /api/admin/metrics failed, using dev fallback:', err?.message || err);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: false, isOnline: connectivityService.isOnline() })) {
+      throw new Error('Authentication required for system metrics.');
     }
 
     const data = getStoredMetrics();

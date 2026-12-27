@@ -29,9 +29,9 @@ export const TrustPassportCard = ({
 }) => {
   if (!trustProfile) return null;
 
-  const score = trustProfile.trustScore || 80;
+  const score = trustProfile.trustScore !== undefined && trustProfile.trustScore !== null ? trustProfile.trustScore : null;
   const tier = trustProfile.trustTier || 'Tier 1 — Registered Volunteer Responder';
-  const verificationStatus = trustProfile.verificationStatus || 'Fully Verified';
+  const verificationStatus = trustProfile.verificationStatus || (trustProfile.verifiedCertificationsCount > 0 ? 'Fully Verified' : 'Partially Verified');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
@@ -98,7 +98,7 @@ export const TrustPassportCard = ({
             </div>
           </div>
 
-          {/* QR Verification Seal Placeholder */}
+          {/* Platform Registry Seal */}
           <div
             style={{
               display: 'flex',
@@ -113,10 +113,10 @@ export const TrustPassportCard = ({
             <QrCode size={38} color="var(--color-primary)" />
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-                Cryptographic Seal
+                Platform Registry
               </div>
               <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-success)' }}>
-                TAMPER-EVIDENT
+                SERVER-RECORDED
               </div>
             </div>
           </div>
@@ -153,7 +153,7 @@ export const TrustPassportCard = ({
               <span>Verified Certs</span>
             </div>
             <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
-              {trustProfile.verifiedCertificationsCount ?? 3}
+              {trustProfile.verifiedCertificationsCount ?? 0}
             </div>
           </div>
 
@@ -163,7 +163,7 @@ export const TrustPassportCard = ({
               <span>Completed Drills</span>
             </div>
             <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
-              {trustProfile.completedTrainingsCount ?? 2}
+              {trustProfile.completedTrainingsCount ?? 0}
             </div>
           </div>
 
@@ -173,7 +173,7 @@ export const TrustPassportCard = ({
               <span>Deployments</span>
             </div>
             <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
-              {Math.max(trustProfile.completedDeploymentsCount ?? 0, completedAssignmentsCount)}
+              {Math.max(trustProfile.completedDeploymentsCount ?? 0, completedAssignmentsCount ?? 0)}
             </div>
           </div>
 
@@ -183,7 +183,7 @@ export const TrustPassportCard = ({
               <span>Field Hours</span>
             </div>
             <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
-              {trustProfile.fieldHoursRecorded || 86} hrs
+              {trustProfile.fieldHoursRecorded ?? 0} hrs
             </div>
           </div>
         </div>

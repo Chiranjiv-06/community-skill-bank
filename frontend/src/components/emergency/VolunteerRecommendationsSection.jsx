@@ -190,7 +190,7 @@ export const VolunteerRecommendationsSection = ({
                   onClick={() => handleOpenInspect(rec)}
                   icon={<Eye size={14} />}
                 >
-                  Inspect
+                  View Details
                 </Button>
 
                 {onAssign && (

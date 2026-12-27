@@ -21,6 +21,8 @@ import {
   NOTIFICATION_TYPES,
   NOTIFICATION_PRIORITIES
 } from '../data/devNotifications.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_notifications';
 
@@ -128,8 +130,13 @@ export const notificationService = {
           setStoredNotifications(serverList);
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[notificationService] REST fetch failed, using cached store:', err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     let list = serverList || getStoredNotifications().map(normalizeNotification);
@@ -190,6 +197,9 @@ export const notificationService = {
           return res.unread_count;
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[notificationService] Failed to get unread count from API, using fallback:', err.message);
       }
     }
@@ -211,6 +221,9 @@ export const notificationService = {
         notifySubscribers({ type: 'READ_UPDATED', notificationId: id, read: true });
         return norm;
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[notificationService] Backend markAsRead failed for ${id}:`, err.message);
       }
     }
@@ -254,6 +267,9 @@ export const notificationService = {
       try {
         await api.patch('/api/notifications/read-all');
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[notificationService] Backend markAllAsRead failed:', err.message);
       }
     }
@@ -308,6 +324,9 @@ export const notificationService = {
         notifySubscribers({ type: 'BROADCAST_SENT', payload: result });
         return result;
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[notificationService] Backend broadcast failed, falling back:', err.message);
       }
     }

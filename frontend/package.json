@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node src/tests/run_all.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

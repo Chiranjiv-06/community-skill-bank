@@ -28,12 +28,22 @@ class ConnectionManager:
         self.active_connections: Dict[int, Set[WebSocket]] = {}
         # Set of active WebSocket connections for users with role == 'admin'
         self.admin_connections: Set[WebSocket] = set()
+        # Main ASGI event loop reference for cross-thread AnyIO sync-to-async scheduling
+        self._main_loop: Optional[asyncio.AbstractEventLoop] = None
 
-    async def connect(self, user_id: int, role: str, websocket: WebSocket) -> None:
+    async def connect(self, user_id: int, role: str, websocket: WebSocket, subprotocol: Optional[str] = None) -> None:
         """
         Accept and register an authenticated WebSocket connection.
         """
-        await websocket.accept()
+        try:
+            self._main_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+
+        if subprotocol:
+            await websocket.accept(subprotocol=subprotocol)
+        else:
+            await websocket.accept()
 
         if user_id not in self.active_connections:
             self.active_connections[user_id] = set()
@@ -118,10 +128,17 @@ class ConnectionManager:
     ) -> None:
         """
         Synchronous non-blocking bridge to dispatch real-time events from
-        synchronous SQLAlchemy service workflows.
+        synchronous SQLAlchemy service workflows (including worker thread pools)
+        onto the main ASGI event loop.
         """
         if not event:
             return
+
+        async def _dispatch():
+            if user_ids:
+                await self.send_to_users(user_ids, event)
+            if send_to_admins_flag:
+                await self.send_to_admins(event)
 
         try:
             loop = asyncio.get_running_loop()
@@ -129,13 +146,11 @@ class ConnectionManager:
             loop = None
 
         if loop and loop.is_running():
-            if user_ids:
-                loop.create_task(self.send_to_users(user_ids, event))
-            if send_to_admins_flag:
-                loop.create_task(self.send_to_admins(event))
+            loop.create_task(_dispatch())
+        elif self._main_loop and self._main_loop.is_running():
+            asyncio.run_coroutine_threadsafe(_dispatch(), self._main_loop)
         else:
-            # When no event loop is running (e.g. standalone sync CLI scripts),
-            # real-time dispatch is safely bypassed while DB persistence is preserved.
+            # No event loop running (e.g. standalone CLI / unit script without sockets)
             pass
 
     def get_connected_user_count(self) -> int:

@@ -10,13 +10,17 @@ import {
   Award,
   Zap,
   Info,
-  ClipboardList
+  ClipboardList,
+  Eye,
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Input from '../common/Input';
 import Select from '../common/Select';
 import Button from '../common/Button';
+import Modal from '../common/Modal';
 import LoadingState from '../states/LoadingState';
 import EmptyState from '../states/EmptyState';
 
@@ -41,6 +45,7 @@ export const VolunteerMatchingSection = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [skillFilter, setSkillFilter] = useState('ALL');
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
 
   // Unique skills for filtering
   const availableSkills = useMemo(() => {
@@ -112,7 +117,7 @@ export const VolunteerMatchingSection = ({
       >
         <Info size={18} color="var(--color-info)" style={{ flexShrink: 0 }} />
         <div>
-          <strong style={{ color: 'var(--text-primary)' }}>Algorithmic Matching Engine (Dev State):</strong> Match Scores represent backend multi-parameter algorithmic evaluation (skill fit, proximity radius, proficiency threshold, readiness). Real scoring will execute via FastAPI in Stage 17.
+          <strong style={{ color: 'var(--text-primary)' }}>Deterministic Matching Engine:</strong> Match Scores reflect the backend two-stage rule-based scoring formula (Skill Fit 40, Proficiency 25, Experience 15, Proximity 20).
         </div>
       </div>
 
@@ -316,21 +321,147 @@ export const VolunteerMatchingSection = ({
                     </Badge>
                   </div>
 
-                  {onAssign && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                     <Button
-                      variant="primary"
+                      variant="outline"
                       size="sm"
-                      onClick={() => onAssign(item)}
-                      icon={<ClipboardList size={13} />}
+                      onClick={() => setSelectedCandidate(item)}
+                      icon={<Eye size={13} />}
                     >
-                      Assign Responder
+                      View Details
                     </Button>
-                  )}
+                    {onAssign && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => onAssign(item)}
+                        icon={<ClipboardList size={13} />}
+                      >
+                        Assign Responder
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </Card>
             );
           })}
         </div>
+      )}
+
+      {/* Candidate Details Inspection Modal */}
+      {selectedCandidate && (
+        <Modal
+          isOpen={Boolean(selectedCandidate)}
+          onClose={() => setSelectedCandidate(null)}
+          title={
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <UserCheck size={20} color="var(--color-primary)" />
+              <span>Matched Responder Candidate Profile</span>
+            </div>
+          }
+          footer={
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 'var(--space-3)' }}>
+              <Button variant="outline" onClick={() => setSelectedCandidate(null)}>
+                Close
+              </Button>
+              {onAssign && (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    const c = selectedCandidate;
+                    setSelectedCandidate(null);
+                    onAssign(c);
+                  }}
+                  icon={<ClipboardList size={16} />}
+                >
+                  Assign Responder
+                </Button>
+              )}
+            </div>
+          }
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: 'var(--space-4)',
+                background: 'var(--bg-surface-elevated)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border-subtle)'
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: 'var(--font-lg)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                  {selectedCandidate.volunteerName}
+                </h3>
+                <span style={{ fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+                  Category: <strong>{selectedCandidate.category || 'Disaster Response Specialist'}</strong>
+                </span>
+              </div>
+              <Badge variant={!selectedCandidate.eligibility.toLowerCase().includes('below') ? 'success' : 'neutral'}>
+                {selectedCandidate.eligibility}
+              </Badge>
+            </div>
+
+            {/* Score & Proximity Metrics */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 'var(--space-3)' }}>
+              <div
+                style={{
+                  padding: 'var(--space-3)',
+                  background: 'rgba(249, 115, 22, 0.08)',
+                  border: '1px solid rgba(249, 115, 22, 0.3)',
+                  borderRadius: 'var(--radius-md)',
+                  textAlign: 'center'
+                }}
+              >
+                <span style={{ display: 'block', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>Match Score</span>
+                <strong style={{ fontSize: 'var(--font-xl)', color: 'var(--color-primary)' }}>{selectedCandidate.matchScore}</strong>
+              </div>
+              <div
+                style={{
+                  padding: 'var(--space-3)',
+                  background: 'rgba(59, 130, 246, 0.08)',
+                  border: '1px solid rgba(59, 130, 246, 0.3)',
+                  borderRadius: 'var(--radius-md)',
+                  textAlign: 'center'
+                }}
+              >
+                <span style={{ display: 'block', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>Proficiency</span>
+                <strong style={{ fontSize: 'var(--font-lg)', color: 'var(--color-info)' }}>{selectedCandidate.proficiency}</strong>
+              </div>
+              <div
+                style={{
+                  padding: 'var(--space-3)',
+                  background: 'rgba(16, 185, 129, 0.08)',
+                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  borderRadius: 'var(--radius-md)',
+                  textAlign: 'center'
+                }}
+              >
+                <span style={{ display: 'block', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>Proximity</span>
+                <strong style={{ fontSize: 'var(--font-lg)', color: 'var(--color-success)' }}>{selectedCandidate.distance}</strong>
+              </div>
+            </div>
+
+            {/* Qualifications */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 'var(--font-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
+                <Zap size={16} color="var(--color-primary)" />
+                <span>Primary Skill Match: <strong>{selectedCandidate.skill}</strong></span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
+                <Clock size={16} color="var(--text-muted)" />
+                <span>Operational Experience: <strong>{selectedCandidate.experience}</strong></span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
+                <ShieldCheck size={16} color="var(--color-success)" />
+                <span>Verification Status: <strong>Identity & Skills Verified</strong></span>
+              </div>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

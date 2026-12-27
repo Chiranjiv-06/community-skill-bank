@@ -182,6 +182,7 @@ def list_activities(
     lon: Optional[float] = Query(None, ge=-180.0, le=180.0, description="User longitude for proximity search"),
     radius_km: Optional[float] = Query(None, gt=0, description="Search radius in kilometers"),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     List community activities with optional filtering by type, dates, status, and geographic proximity.
@@ -214,7 +215,7 @@ def list_activities(
             if radius_km is not None and dist_km > radius_km:
                 continue
 
-        results.append(_populate_activity_out(act, db, current_user=None, distance_km=dist_km))
+        results.append(_populate_activity_out(act, db, current_user=current_user, distance_km=dist_km))
 
     if has_coords:
         results.sort(key=lambda x: (x.distance_km is None, x.distance_km))
@@ -253,6 +254,7 @@ def get_my_activities(
 def get_activity(
     activity_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Retrieve details for a single community activity."""
     activity = (
@@ -266,7 +268,7 @@ def get_activity(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Community activity with ID {activity_id} not found",
         )
-    return _populate_activity_out(activity, db)
+    return _populate_activity_out(activity, db, current_user=current_user)
 
 
 ALLOWED_ACTIVITY_TRANSITIONS = {

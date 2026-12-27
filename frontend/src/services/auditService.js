@@ -10,6 +10,8 @@
 
 import { INITIAL_DEV_AUDIT_LOGS, AUDIT_EVENT_TYPES } from '../data/devAuditLogs.js';
 import api from './api.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_audit_logs';
 
@@ -94,13 +96,17 @@ export const auditService = {
     if (typeof api !== 'undefined' && api?.getToken?.()) {
       try {
         const res = await api.get('/api/admin/audit-logs?limit=100');
-        if (res && Array.isArray(res.logs) && res.logs.length > 0) {
-          const normalized = res.logs.map(normalizeBackendAuditLog);
-          return normalized;
+        if (res && Array.isArray(res.logs)) {
+          return res.logs.map(normalizeBackendAuditLog);
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: true, isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[auditService] Live /api/admin/audit-logs failed, fallback to local storage:', err?.message || err);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: false, isOnline: connectivityService.isOnline() })) {
+      throw new Error('Authentication required for audit logs.');
     }
 
     const logs = getStoredAuditLogs();

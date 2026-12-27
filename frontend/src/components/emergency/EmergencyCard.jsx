@@ -137,7 +137,7 @@ export const EmergencyCard = ({
           {emergency.title}
         </h3>
 
-        {/* Location & Sector */}
+        {/* Location */}
         <div
           style={{
             display: 'inline-flex',
@@ -145,37 +145,25 @@ export const EmergencyCard = ({
             gap: '6px',
             fontSize: 'var(--font-xs)',
             color: 'var(--color-primary)',
-            marginBottom: 'var(--space-3)',
-            padding: '4px 10px',
-            background: 'rgba(249, 115, 22, 0.08)',
-            border: '1px solid rgba(249, 115, 22, 0.2)',
-            borderRadius: 'var(--radius-sm)',
-            cursor: 'pointer',
+            marginBottom: 'var(--space-2)',
             minWidth: 0,
             maxWidth: '100%',
             boxSizing: 'border-box'
           }}
-          onClick={handleViewMap}
-          title="Click to view tactical proximity map"
         >
           <MapPin size={13} style={{ flexShrink: 0 }} />
           <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {emergency.location}
           </span>
-          {(emergency.latitude !== null && emergency.latitude !== undefined && emergency.longitude !== null && emergency.longitude !== undefined) && (
-            <span style={{ color: 'var(--text-muted)', fontSize: '11px', marginLeft: '4px', flexShrink: 0 }}>
-              ({Number(emergency.latitude).toFixed(3)}, {Number(emergency.longitude).toFixed(3)})
-            </span>
-          )}
         </div>
 
-        {/* Description */}
+        {/* Short Summary */}
         <p
           style={{
             fontSize: 'var(--font-xs)',
             color: 'var(--text-secondary)',
             lineHeight: 1.5,
-            marginBottom: 'var(--space-4)',
+            marginBottom: 'var(--space-3)',
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
@@ -188,93 +176,48 @@ export const EmergencyCard = ({
           {emergency.description}
         </p>
 
-        {/* Key Metrics / Quota */}
+        {/* Compact Status / Category Indicators */}
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-            gap: 'var(--space-3)',
-            padding: 'var(--space-3)',
-            background: 'var(--bg-surface-elevated)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-subtle)',
-            marginBottom: 'var(--space-4)',
-            fontSize: 'var(--font-xs)'
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            marginBottom: 'var(--space-2)',
+            fontSize: 'var(--font-xs)',
+            flexWrap: 'wrap'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Users size={16} color="var(--color-primary)" />
-            <div>
-              <span style={{ color: 'var(--text-muted)', display: 'block' }}>Required Volunteers</span>
-              <strong style={{ color: 'var(--text-primary)', fontSize: 'var(--font-sm)' }}>
-                {emergency.requiredVolunteers}
-              </strong>
-            </div>
-          </div>
+          <span
+            style={{
+              padding: '2px 8px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--bg-surface-elevated)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)'
+            }}
+          >
+            <Users size={12} style={{ display: 'inline', marginRight: '4px', verticalAlign: '-1px' }} />
+            {emergency.requiredVolunteers} Volunteers Required
+          </span>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Layers size={16} color="var(--color-info)" />
-            <div>
-              <span style={{ color: 'var(--text-muted)', display: 'block' }}>Skill Quotas</span>
-              <strong style={{ color: 'var(--text-primary)', fontSize: 'var(--font-sm)' }}>
-                {reqCount} {reqCount === 1 ? 'Requirement' : 'Requirements'}
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        {/* Requirements Summary Preview */}
-        {reqCount > 0 && (
-          <div style={{ marginBottom: 'var(--space-4)' }}>
+          {reqCount > 0 && (
             <span
               style={{
-                display: 'block',
-                fontSize: 'var(--font-xs)',
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                marginBottom: 'var(--space-2)'
+                padding: '2px 8px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-secondary)'
               }}
             >
-              Required Capabilities
+              <Layers size={12} style={{ display: 'inline', marginRight: '4px', verticalAlign: '-1px' }} />
+              {reqCount} {reqCount === 1 ? 'Quota' : 'Quotas'}
             </span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {emergency.requirements.slice(0, 3).map((req) => (
-                <span
-                  key={req.id}
-                  style={{
-                    fontSize: 'var(--font-xs)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)'
-                  }}
-                >
-                  {req.skill} ({req.minProficiency})
-                </span>
-              ))}
-              {reqCount > 3 && (
-                <span
-                  style={{
-                    fontSize: 'var(--font-xs)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'rgba(249, 115, 22, 0.1)',
-                    color: 'var(--color-primary)',
-                    fontWeight: 600
-                  }}
-                >
-                  +{reqCount - 3} more
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Action Footer */}
+      {/* Action Footer with View Details */}
       <div
         style={{
           display: 'flex',
@@ -289,17 +232,13 @@ export const EmergencyCard = ({
           boxSizing: 'border-box'
         }}
       >
-        <div style={{ fontSize: 'var(--font-xs)', color: 'var(--text-muted)', flexShrink: 0 }}>
-          Created: {formattedCreated}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
           {isAdmin && onEdit && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => onEdit(emergency)}
-              icon={<Edit3 size={14} />}
+              icon={<Edit3 size={13} />}
             >
               Edit
             </Button>
@@ -310,7 +249,7 @@ export const EmergencyCard = ({
               variant="ghost"
               size="sm"
               onClick={() => onDelete(emergency)}
-              icon={<Trash2 size={14} color="var(--color-critical)" />}
+              icon={<Trash2 size={13} color="var(--color-critical)" />}
               style={{ color: 'var(--color-critical)' }}
             >
               Delete
@@ -318,23 +257,23 @@ export const EmergencyCard = ({
           )}
 
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={handleViewMap}
-            icon={<Map size={14} />}
+            icon={<Map size={13} />}
           >
-            Tactical Map
-          </Button>
-
-          <Button
-            variant={isAdmin ? 'secondary' : 'primary'}
-            size="sm"
-            onClick={handleViewDetails}
-            icon={<ChevronRight size={14} />}
-          >
-            View Details
+            Map
           </Button>
         </div>
+
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={handleViewDetails}
+          endIcon={<ChevronRight size={14} />}
+        >
+          View Details
+        </Button>
       </div>
     </Card>
   );

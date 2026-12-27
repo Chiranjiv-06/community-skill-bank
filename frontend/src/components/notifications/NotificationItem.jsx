@@ -162,7 +162,7 @@ export const NotificationItem = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onMarkRead && onMarkRead(notification.id);
+                  if (onMarkRead) onMarkRead(notification.id);
                 }}
                 title="Mark as read"
                 style={{
@@ -182,7 +182,7 @@ export const NotificationItem = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onMarkUnread && onMarkUnread(notification.id);
+                  if (onMarkUnread) onMarkUnread(notification.id);
                 }}
                 title="Mark as unread"
                 style={{

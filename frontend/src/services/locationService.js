@@ -10,6 +10,8 @@
 import { api } from './api.js';
 import { emergencyService, parseEmergencyId } from './emergencyService.js';
 import { DEV_NEARBY_VOLUNTEERS } from '../data/devMatching.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 export const locationService = {
   /**
@@ -27,8 +29,8 @@ export const locationService = {
       emergencyId: emergency.id,
       title: emergency.title,
       location: emergency.location,
-      latitude: emergency.latitude !== null && emergency.latitude !== undefined ? Number(emergency.latitude) : 34.0522,
-      longitude: emergency.longitude !== null && emergency.longitude !== undefined ? Number(emergency.longitude) : -118.2437,
+      latitude: emergency.latitude !== null && emergency.latitude !== undefined ? Number(emergency.latitude) : null,
+      longitude: emergency.longitude !== null && emergency.longitude !== undefined ? Number(emergency.longitude) : null,
       severity: emergency.severity,
       status: emergency.status
     };
@@ -64,8 +66,13 @@ export const locationService = {
           }));
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[locationService] GET /api/emergencies/${numericId}/nearby-volunteers failed:`, err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     // Development / offline fallback

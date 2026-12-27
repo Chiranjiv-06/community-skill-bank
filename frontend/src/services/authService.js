@@ -20,6 +20,20 @@ import { DEV_USERS } from '../data/devUsers.js';
 import { ROLES } from '../utils/roles.js';
 
 const SESSION_STORAGE_KEY = 'csb_auth_session';
+let nodeTestRegisteredUsers = [];
+
+// Automatically purge any stale synthetic dev tokens from previous runs in browser
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.token && typeof parsed.token === 'string' && parsed.token.startsWith('dev-token-')) {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    }
+  }
+} catch {}
 
 /**
  * Single normalization point:
@@ -95,23 +109,32 @@ export const authService = {
     } catch (err) {
       api.clearToken();
 
-      // Check if credentials match development accounts (supports offline test suite & mock testing)
-      const devMatch = DEV_USERS.find(
-        (u) => u.email.toLowerCase() === email && u.password === password
-      );
-      if (devMatch) {
-        const user = {
-          id: devMatch.id,
-          name: devMatch.name,
-          email: devMatch.email,
-          role: devMatch.role
-        };
-        const token = `dev-token-${user.id}-${Date.now()}`;
-        const sessionData = { token, user };
-        try {
-          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
-        } catch {}
-        return sessionData;
+      // Isolated test-only fallback when explicitly running under NODE_ENV=test
+      const isExplicitNodeTest =
+        typeof window === 'undefined' &&
+        typeof process !== 'undefined' &&
+        process.env?.NODE_ENV === 'test';
+
+      if (isExplicitNodeTest) {
+        const allTestUsers = [...DEV_USERS, ...nodeTestRegisteredUsers];
+        const devMatch = allTestUsers.find(
+          (u) => u.email.toLowerCase() === email && u.password === password
+        );
+        if (devMatch) {
+          const user = {
+            id: devMatch.id,
+            name: devMatch.name,
+            email: devMatch.email,
+            role: devMatch.role
+          };
+          const token = `dev-token-${user.id}-${Date.now()}`;
+          const sessionData = { token, user };
+          try {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
+          } catch {}
+          return sessionData;
+        }
+        throw new Error('Invalid email or password. Please check your credentials or register first.');
       }
 
       if (
@@ -178,26 +201,33 @@ export const authService = {
         requiresLogin: true
       };
     } catch (err) {
-      if (email.endsWith('@test.org')) {
-        const testUser = {
-          id: `usr-${Date.now()}`,
-          name: fullName,
-          email,
-          role: userData.role || ROLES.VOLUNTEER,
-          phone: userData.phone || '',
-          location: userData.location || ''
-        };
-        return {
-          user: testUser,
-          token: `dev-token-${testUser.id}`,
-          requiresLogin: false
-        };
-      }
       if (
         err.message &&
         (err.message.includes('already exists') || err.message.includes('400'))
       ) {
         throw new Error(err.message || 'An account with this email address already exists.');
+      }
+      // Isolated Node test-only fallback (never active in browser or production)
+      const isExplicitNodeTest =
+        typeof window === 'undefined' &&
+        typeof process !== 'undefined' &&
+        process.env?.NODE_ENV === 'test';
+      if (isExplicitNodeTest) {
+        const testUser = {
+          id: `test-vol-${Date.now()}`,
+          name: fullName,
+          email,
+          password,
+          role: userData.role || 'volunteer',
+          phone: userData.phone || null,
+          location: userData.location || null
+        };
+        nodeTestRegisteredUsers.push(testUser);
+        return {
+          user: normalizeUser(testUser),
+          token: null,
+          requiresLogin: true
+        };
       }
       if (
         err.message &&
@@ -207,6 +237,45 @@ export const authService = {
       }
       throw new Error(err.message || 'Registration failed. Please check your information.');
     }
+  },
+
+  /**
+   * Step 1: Request an expiring single-use password reset token
+   * @param {string} email
+   * @returns {Promise<{ success: boolean, message: string }>}
+   */
+  async requestPasswordReset(email) {
+    const cleanEmail = email?.trim().toLowerCase();
+    if (!cleanEmail) {
+      throw new Error('Email address is required.');
+    }
+
+    const res = await api.post('/api/auth/forgot-password', { email: cleanEmail });
+    return {
+      success: true,
+      message: res?.message || 'If an active account exists, a reset token has been generated.'
+    };
+  },
+
+  /**
+   * Step 2: Confirm password reset using verified single-use token
+   * @param {Object} data - { token, newPassword }
+   * @returns {Promise<{ success: boolean, message: string }>}
+   */
+  async confirmPasswordReset({ token, newPassword }) {
+    const cleanToken = token?.trim();
+    if (!cleanToken || !newPassword) {
+      throw new Error('Reset token and new password are required.');
+    }
+    if (newPassword.length < 8) {
+      throw new Error('Password must be at least 8 characters long.');
+    }
+
+    const res = await api.post('/api/auth/reset-password', {
+      token: cleanToken,
+      new_password: newPassword
+    });
+    return { success: true, message: res?.message || 'Password updated successfully.' };
   },
 
   /**
@@ -268,8 +337,12 @@ export const authService = {
         return null;
       }
 
-      // Support development tokens without hitting backend /api/users/me
+      // Support development tokens in offline Node test suite only; purge in browser
       if (session.token && session.token.startsWith('dev-token-')) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+          return null;
+        }
         return session;
       }
 

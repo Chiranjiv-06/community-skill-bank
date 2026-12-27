@@ -8,8 +8,8 @@ Operates with strictly read-only access to operational tables.
 """
 
 import math
-from datetime import datetime, timezone
-from typing import List, Optional, Dict, Any, Tuple
+from datetime import datetime, date, timezone
+from typing import List, Optional, Dict, Any, Tuple, Set
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
@@ -17,13 +17,30 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.user import User
 from app.models.models import Skill
 from app.models.volunteer_profile import VolunteerProfile
+from app.models.volunteer_certification import VolunteerCertification
 from app.models.simulation import SimulationScenario, SimulationRequirement, SimulationResult
 from app.services.location_service import (
+    bounding_box_bounds,
     haversine_distance,
     validate_coordinates,
     DEFAULT_MAX_TRAVEL_DISTANCE_KM,
     ELIGIBLE_VOLUNTEER_ROLES,
 )
+from app.utils.taxonomy import (
+    PROFICIENCY_TIERS,
+    normalize_availability,
+    normalize_category,
+    normalize_proficiency,
+)
+
+GENERAL_ASSISTANCE_CATEGORY = "general emergency assistance"
+
+URGENCY_PRIORITY: Dict[str, int] = {
+    "critical": 4,
+    "high": 3,
+    "medium": 2,
+    "low": 1,
+}
 from app.schemas.schemas import (
     SimulationScenarioCreate,
     SimulationScenarioUpdate,
@@ -37,19 +54,24 @@ from app.schemas.schemas import (
     SimulationTimelineOut,
 )
 
-PROFICIENCY_TIERS: Dict[str, int] = {
-    "beginner": 1,
-    "intermediate": 2,
-    "advanced": 3,
-    "expert": 4,
-}
-
-GENERAL_ASSISTANCE_CATEGORY = "general emergency assistance"
-
-
 def _clean(val: Optional[str]) -> str:
     """Normalize text: stripped, lowercase."""
     return val.strip().lower() if val else ""
+
+
+def _has_verified_active_credential(
+    certs: List[VolunteerCertification],
+    skill_id: Optional[int],
+    today: date,
+) -> bool:
+    for cert in certs:
+        if cert.verification_status != "verified":
+            continue
+        if cert.expiry_date is not None and cert.expiry_date < today:
+            continue
+        if skill_id is None or cert.skill_id is None or cert.skill_id == skill_id:
+            return True
+    return False
 
 
 class SimulationService:
@@ -279,25 +301,40 @@ class SimulationService:
             User.is_active.is_(True),
         ).count()
 
+        min_lat, max_lat, min_lon, max_lon = bounding_box_bounds(
+            scenario.center_latitude,
+            scenario.center_longitude,
+            scenario.affected_radius_km * 1.01,
+        )
+
         volunteers = (
             db.query(User)
             .options(
                 joinedload(User.skills),
                 joinedload(User.volunteer_profile),
+                joinedload(User.certifications_structured),
             )
             .filter(
                 User.role.in_(ELIGIBLE_VOLUNTEER_ROLES),
                 User.is_active.is_(True),
                 User.latitude.isnot(None),
                 User.longitude.isnot(None),
+                User.latitude >= min_lat,
+                User.latitude <= max_lat,
+                User.longitude >= min_lon,
+                User.longitude <= max_lon,
             )
             .all()
         )
 
-        # Filter geographically eligible volunteers
+        # Filter geographically and operationally eligible volunteers (aligned with matching_service)
         eligible_volunteers: List[Tuple[User, float]] = []
         for vol in volunteers:
             if not validate_coordinates(vol.latitude, vol.longitude):
+                continue
+
+            avail_norm = normalize_availability(vol.availability)
+            if avail_norm in ("unavailable", "busy"):
                 continue
 
             dist = haversine_distance(
@@ -322,6 +359,7 @@ class SimulationService:
 
             eligible_volunteers.append((vol, dist))
 
+        eligible_volunteers.sort(key=lambda item: (item[1], item[0].id))
         eligible_volunteer_count = len(eligible_volunteers)
         coverage_pct = round(
             (eligible_volunteer_count / max(1, total_active_volunteers)) * 100.0,
@@ -329,58 +367,79 @@ class SimulationService:
         )
 
         # -------------------------------------------------------------
-        # 2. Skill-Specific Demand & Supply Evaluation
+        # 2. Skill-Specific Demand & Non-Double-Counted Supply Allocation
         # -------------------------------------------------------------
+        today = datetime.now(timezone.utc).date()
         skill_breakdowns: List[Dict[str, Any]] = []
         total_demand = 0
         total_fulfilled = 0
-        total_available_capacity = 0
+        allocated_volunteer_ids: Set[int] = set()
+        unique_matching_pool_ids: Set[int] = set()
 
-        for req in scenario.requirements:
-            req_category = _clean(req.skill_category)
+        ordered_requirements = sorted(
+            scenario.requirements,
+            key=lambda r: URGENCY_PRIORITY.get(_clean(r.urgency), 2),
+            reverse=True,
+        )
+
+        for req in ordered_requirements:
+            req_category_canon = normalize_category(req.skill_category)
+            req_category = _clean(req_category_canon)
             req_title = _clean(req.skill_title) if req.skill_title else ""
-            req_min_prof_score = PROFICIENCY_TIERS.get(_clean(req.min_proficiency), 2)
+            req_min_prof_score = PROFICIENCY_TIERS.get(normalize_proficiency(req.min_proficiency), 2)
+            requires_verification = bool(getattr(req, "requires_verification", False))
 
             # Simulated demand applying multiplier
             sim_demand = max(1, int(round(req.required_volunteers * scenario.demand_multiplier))) if req.required_volunteers > 0 else 0
 
-            # Count matching volunteers in eligible geographic pool
-            matching_vols_count = 0
+            # Collect matching volunteers in eligible geographic pool (aligned with matching_service)
+            matching_volunteer_ids: List[int] = []
             for vol, _dist in eligible_volunteers:
                 matched_skill = False
+                cand_certs = vol.certifications_structured or []
 
-                # Check registered skills
+                # Check registered skills using canonicalized categories and exact title match
                 for sk in vol.skills:
-                    sk_cat = _clean(sk.category)
+                    sk_cat = _clean(normalize_category(sk.category))
                     sk_tit = _clean(sk.title)
-                    sk_prof_score = PROFICIENCY_TIERS.get(_clean(sk.proficiency), 2)
+                    sk_prof_score = PROFICIENCY_TIERS.get(normalize_proficiency(sk.proficiency), 2)
 
-                    if sk_cat == req_category:
-                        if req_title and req_title not in sk_tit:
-                            continue
-                        if sk_prof_score >= req_min_prof_score:
-                            matched_skill = True
-                            break
+                    if sk_cat != req_category:
+                        continue
+                    if req_title and sk_tit != req_title:
+                        continue
+                    if sk_prof_score < req_min_prof_score:
+                        continue
+                    if requires_verification and not _has_verified_active_credential(cand_certs, sk.id, today):
+                        continue
+                    matched_skill = True
+                    break
 
-                # Fallback for citizen volunteer / general emergency assistance
-                if not matched_skill and req_category == GENERAL_ASSISTANCE_CATEGORY:
+                # Safe general-assistance fallback aligned with matching_service
+                if not matched_skill and req_category == GENERAL_ASSISTANCE_CATEGORY and not requires_verification:
                     matched_skill = True
 
                 if matched_skill:
-                    matching_vols_count += 1
+                    matching_volunteer_ids.append(vol.id)
+                    unique_matching_pool_ids.add(vol.id)
 
-            fulfilled = min(sim_demand, matching_vols_count)
-            gap = max(0, sim_demand - matching_vols_count)
+            # Allocate only previously unallocated volunteers so multi-skilled responders are never double-counted
+            unallocated_candidates = [vid for vid in matching_volunteer_ids if vid not in allocated_volunteer_ids]
+            assigned_ids = unallocated_candidates[:sim_demand]
+            allocated_volunteer_ids.update(assigned_ids)
+
+            matching_vols_count = len(matching_volunteer_ids)
+            fulfilled = len(assigned_ids)
+            gap = max(0, sim_demand - fulfilled)
             fulfillment_pct = min(100.0, round((fulfilled / sim_demand) * 100.0, 1)) if sim_demand > 0 else 100.0
 
             total_demand += sim_demand
             total_fulfilled += fulfilled
-            total_available_capacity += matching_vols_count
 
             skill_breakdowns.append({
-                "skill_category": req.skill_category,
+                "skill_category": req_category_canon,
                 "skill_title": req.skill_title,
-                "min_proficiency": req.min_proficiency,
+                "min_proficiency": normalize_proficiency(req.min_proficiency),
                 "urgency": req.urgency,
                 "required_volunteers": req.required_volunteers,
                 "simulated_demand": sim_demand,
@@ -389,6 +448,8 @@ class SimulationService:
                 "gap": gap,
                 "fulfillment_percentage": fulfillment_pct,
             })
+
+        total_available_capacity = len(unique_matching_pool_ids)
 
         total_unfulfilled = max(0, total_demand - total_fulfilled)
         overall_fulfillment_pct = (

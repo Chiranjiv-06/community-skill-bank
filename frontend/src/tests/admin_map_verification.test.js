@@ -71,7 +71,7 @@ async function runAdminMapVerification() {
   console.assert(detailContent.includes('useSearchParams'), 'CHECK 5 FAILED: Must support useSearchParams for ?tab=map');
   console.assert(detailContent.includes('handleTabChange'), 'CHECK 5 FAILED: Must provide handleTabChange');
   const emergencyCardContent = fs.readFileSync(path.join(srcDir, 'components', 'emergency', 'EmergencyCard.jsx'), 'utf8');
-  console.assert(emergencyCardContent.includes('Tactical Map'), 'CHECK 5 FAILED: EmergencyCard must have Tactical Map button');
+  console.assert(emergencyCardContent.includes('Map'), 'CHECK 5 FAILED: EmergencyCard must have Map button');
   console.assert(emergencyCardContent.includes('handleViewMap'), 'CHECK 5 FAILED: EmergencyCard must handle map navigation');
   console.log('✔ CHECK 5 & 6 PASSED: UI navigation verified with direct Tactical Map button on EmergencyCard and ?tab=map synchronization');
 

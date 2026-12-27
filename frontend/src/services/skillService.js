@@ -13,9 +13,10 @@
  */
 
 import { api } from './api.js';
-import { SKILL_CATEGORIES, PROFICIENCY_LEVELS, MASTER_SKILLS_TAXONOMY } from '../data/skillCategories.js';
+import { SKILL_CATEGORIES, PROFICIENCY_LEVELS, MASTER_SKILLS_TAXONOMY, normalizeSkillCategory } from '../data/skillCategories.js';
 import { connectivityService } from './connectivityService.js';
 import { offlineSyncService } from './offlineSyncService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 export const DEFAULT_SKILLS = [
   {
@@ -95,7 +96,7 @@ export const normalizeSkill = (s) => {
   return {
     id: String(s.id),
     name: s.title || '',
-    category: s.category || SKILL_CATEGORIES[0],
+    category: normalizeSkillCategory(s.category) || SKILL_CATEGORIES[0],
     description: s.description || '',
     experience: s.description || (s.experience_years ? `${s.experience_years} years` : '0 years'),
     experience_years: s.experience_years || 0,
@@ -130,8 +131,13 @@ export const skillService = {
 
         return normalized;
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[skillService] Backend fetch failed, falling back to cache:', err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     // Local / Offline / Dev-fixture fallback

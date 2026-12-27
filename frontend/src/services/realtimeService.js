@@ -34,7 +34,7 @@ let connectionState = {
   lastHeartbeat: new Date().toISOString()
 };
 
-const getWebSocketUrl = (token) => {
+const getWebSocketUrl = (ticketOrToken, isTicket = false) => {
   const apiBaseUrl =
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
     'http://localhost:8000';
@@ -43,7 +43,8 @@ const getWebSocketUrl = (token) => {
     .replace(/^http:/, 'ws:')
     .replace(/^https:/, 'wss:');
 
-  return `${wsBaseUrl.replace(/\/$/, '')}/api/ws?token=${encodeURIComponent(token)}`;
+  const param = isTicket ? 'ticket' : 'token';
+  return `${wsBaseUrl.replace(/\/$/, '')}/api/ws?${param}=${encodeURIComponent(ticketOrToken)}`;
 };
 
 export const realtimeService = {
@@ -77,10 +78,10 @@ export const realtimeService = {
   },
 
   /**
-   * Connect to real FastAPI WebSocket server
+   * Connect to real FastAPI WebSocket server using short-lived single-use ticket
    * @param {string} customToken - Optional JWT token override
    */
-  connect(customToken = null) {
+  async connect(customToken = null) {
     const token = customToken || api.getToken();
     if (!token) {
       this.setConnectionState('disconnected');
@@ -101,7 +102,20 @@ export const realtimeService = {
     this.setConnectionState('connecting');
 
     try {
-      const url = getWebSocketUrl(token);
+      let url;
+      if (!customToken) {
+        try {
+          const ticketRes = await api.post('/api/ws/ticket', {});
+          if (ticketRes?.ticket) {
+            url = getWebSocketUrl(ticketRes.ticket, true);
+          }
+        } catch (ticketErr) {
+          console.warn('[realtimeService] Ticket exchange unavailable, using bearer handshake fallback:', ticketErr.message);
+        }
+      }
+      if (!url) {
+        url = getWebSocketUrl(token, false);
+      }
       socket = new WebSocket(url);
 
       socket.onopen = () => {

@@ -31,6 +31,7 @@ import AssignmentsPage from '../pages/volunteer/AssignmentsPage';
 import CertificationsPage from '../pages/volunteer/CertificationsPage';
 import TrainingPage from '../pages/volunteer/TrainingPage';
 import SkillPassportPage from '../pages/volunteer/SkillPassportPage';
+import VolunteerAnalyticsPage from '../pages/volunteer/VolunteerAnalyticsPage';
 import ActivitiesPage from '../pages/volunteer/ActivitiesPage';
 import MyActivitiesPage from '../pages/volunteer/MyActivitiesPage';
 import ContributionsPage from '../pages/volunteer/ContributionsPage';
@@ -111,6 +112,7 @@ export const AppRoutes = () => {
             <Route path="certifications" element={<CertificationsPage />} />
             <Route path="training" element={<TrainingPage />} />
             <Route path="skill-passport" element={<SkillPassportPage />} />
+            <Route path="analytics" element={<VolunteerAnalyticsPage />} />
             <Route path="activities" element={<ActivitiesPage />} />
             <Route path="my-activities" element={<MyActivitiesPage />} />
             <Route path="contributions" element={<ContributionsPage />} />

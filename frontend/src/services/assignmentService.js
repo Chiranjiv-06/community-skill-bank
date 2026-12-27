@@ -14,6 +14,7 @@ import {
 import { realtimeService } from './realtimeService.js';
 import { connectivityService } from './connectivityService.js';
 import { offlineSyncService } from './offlineSyncService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_assignments';
 
@@ -177,7 +178,10 @@ export const assignmentService = {
           }
         }
       } catch (err) {
-        // Fallback to local storage when unauthenticated or offline
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
+        // Fallback to local storage when unauthenticated or offline in dev/test
       }
     }
 
@@ -243,6 +247,9 @@ export const assignmentService = {
         return normalized;
       }
     } catch (err) {
+      if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+        throw err;
+      }
       console.warn('[assignmentService] GET /api/assignments/mine failed, using fallback:', err.message);
     }
 

@@ -16,13 +16,19 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func
 
 from app.models.user import User
-from app.models.models import Emergency
+from app.models.models import Emergency, Skill
 from app.models.emergency_assignment import EmergencyAssignment
 from app.models.community_activity import CommunityActivity
 from app.models.community_participation import CommunityParticipation
 from app.models.notification import Notification
+from app.models.sync_action_log import SyncActionLog
 from app.services.notification_service import NotificationService
 from app.services.audit_service import AuditService
+from app.utils.taxonomy import (
+    normalize_availability,
+    normalize_category,
+    normalize_proficiency,
+)
 from app.schemas.schemas import (
     NotificationOut,
     NotificationSyncOut,
@@ -47,10 +53,11 @@ class SyncService:
         user_id: int,
         since: Optional[datetime] = None,
         limit: int = 50,
+        offset: int = 0,
     ) -> NotificationSyncOut:
         """
         Retrieve notifications for catch-up synchronization since a specific timestamp.
-        Strictly enforces user isolation.
+        Strictly enforces user isolation with offset/limit pagination.
         """
         query = db.query(Notification).filter(Notification.user_id == user_id)
 
@@ -59,6 +66,7 @@ class SyncService:
 
         notifications = (
             query.order_by(Notification.created_at.desc())
+            .offset(offset)
             .limit(limit)
             .all()
         )
@@ -80,6 +88,7 @@ class SyncService:
         user: User,
         since: Optional[datetime] = None,
         limit: int = 50,
+        offset: int = 0,
     ) -> SyncChangesOut:
         """
         Return delta changes across relevant domain entities updated on or after `since`.
@@ -99,7 +108,7 @@ class SyncService:
         if user.role != "admin":
             em_query = em_query.filter(Emergency.status.in_(["open", "in_progress", "resolved"]))
 
-        emergencies = em_query.order_by(Emergency.updated_at.desc()).limit(limit).all()
+        emergencies = em_query.order_by(Emergency.updated_at.desc()).offset(offset).limit(limit).all()
         em_items = [SyncEmergencyItem.model_validate(e) for e in emergencies]
 
         # 2. User's Assignments
@@ -111,7 +120,7 @@ class SyncService:
                     EmergencyAssignment.created_at >= since,
                 )
             )
-        assignments = asg_query.order_by(EmergencyAssignment.updated_at.desc()).limit(limit).all()
+        assignments = asg_query.order_by(EmergencyAssignment.updated_at.desc()).offset(offset).limit(limit).all()
         asg_items = [SyncAssignmentItem.model_validate(a) for a in assignments]
 
         # 3. Community Activities
@@ -123,7 +132,7 @@ class SyncService:
                     CommunityActivity.created_at >= since,
                 )
             )
-        activities = act_query.order_by(CommunityActivity.updated_at.desc()).limit(limit).all()
+        activities = act_query.order_by(CommunityActivity.updated_at.desc()).offset(offset).limit(limit).all()
         act_items = [SyncCommunityActivityItem.model_validate(ac) for ac in activities]
 
         # 4. User's Community Participations
@@ -135,7 +144,7 @@ class SyncService:
                     CommunityParticipation.created_at >= since,
                 )
             )
-        participations = part_query.order_by(CommunityParticipation.updated_at.desc()).limit(limit).all()
+        participations = part_query.order_by(CommunityParticipation.updated_at.desc()).offset(offset).limit(limit).all()
         part_items = [SyncCommunityParticipationItem.model_validate(p) for p in participations]
 
         return SyncChangesOut(
@@ -161,11 +170,59 @@ class SyncService:
         accepted: List[SyncActionResultItem] = []
         conflicts: List[SyncActionConflictItem] = []
         rejected: List[SyncActionRejectedItem] = []
+        use_row_locks = bool(db.bind and db.bind.dialect.name != "sqlite")
+
+        def _record_ledger(cid: str, atype: str, outcome: str, msg: str, data: Optional[Dict[str, Any]] = None) -> None:
+            if not cid:
+                return
+            entry = SyncActionLog(
+                user_id=user.id,
+                client_action_id=cid,
+                action_type=atype,
+                outcome=outcome,
+                message=msg[:255] if msg else None,
+                result_json=data,
+            )
+            db.add(entry)
+            db.commit()
 
         for action in request.actions:
             action_id = action.client_action_id
             action_type = action.action_type
             payload = action.payload or {}
+
+            # Persistent idempotency ledger lookup (survives restarts & retries)
+            if action_id:
+                existing_log = (
+                    db.query(SyncActionLog)
+                    .filter(
+                        SyncActionLog.user_id == user.id,
+                        SyncActionLog.client_action_id == action_id,
+                    )
+                    .first()
+                )
+                if existing_log:
+                    if existing_log.outcome == "accepted":
+                        accepted.append(SyncActionResultItem(
+                            client_action_id=action_id,
+                            action_type=action_type,
+                            message=f"{existing_log.message or 'Already processed'} (idempotent replay)",
+                            data=existing_log.result_json or {},
+                        ))
+                    elif existing_log.outcome == "conflict":
+                        conflicts.append(SyncActionConflictItem(
+                            client_action_id=action_id,
+                            action_type=action_type,
+                            reason=existing_log.message or "Conflict previously recorded",
+                            server_state=existing_log.result_json or {},
+                        ))
+                    else:
+                        rejected.append(SyncActionRejectedItem(
+                            client_action_id=action_id,
+                            action_type=action_type,
+                            error=existing_log.message or "Action previously rejected",
+                        ))
+                    continue
 
             try:
                 # -----------------------------------------------------------
@@ -177,17 +234,22 @@ class SyncService:
                     notes = payload.get("notes")
 
                     if not asg_id or resp_choice not in ("accepted", "rejected"):
+                        err_msg = "Invalid payload: assignment_id and valid response ('accepted'/'rejected') required"
                         rejected.append(SyncActionRejectedItem(
                             client_action_id=action_id,
                             action_type=action_type,
-                            error="Invalid payload: assignment_id and valid response ('accepted'/'rejected') required",
+                            error=err_msg,
                         ))
+                        _record_ledger(action_id, action_type, "rejected", err_msg)
                         continue
 
-                    asg = db.query(EmergencyAssignment).filter(
+                    asg_q = db.query(EmergencyAssignment).filter(
                         EmergencyAssignment.id == asg_id,
                         EmergencyAssignment.volunteer_id == user.id,
-                    ).first()
+                    )
+                    if use_row_locks:
+                        asg_q = asg_q.with_for_update()
+                    asg = asg_q.first()
 
                     if not asg:
                         rejected.append(SyncActionRejectedItem(
@@ -285,11 +347,14 @@ class SyncService:
                     db.commit()
                     db.refresh(asg)
 
+                    res_data = {"assignment_id": asg.id, "status": asg.status}
+                    msg = f"Assignment successfully {resp_choice}"
+                    _record_ledger(action_id, action_type, "accepted", msg, res_data)
                     accepted.append(SyncActionResultItem(
                         client_action_id=action_id,
                         action_type=action_type,
-                        message=f"Assignment successfully {resp_choice}",
-                        data={"assignment_id": asg.id, "status": asg.status},
+                        message=msg,
+                        data=res_data,
                     ))
 
                 # -----------------------------------------------------------
@@ -353,7 +418,10 @@ class SyncService:
                         ))
                         continue
 
-                    activity = db.query(CommunityActivity).filter(CommunityActivity.id == activity_id).first()
+                    act_q = db.query(CommunityActivity).filter(CommunityActivity.id == activity_id)
+                    if use_row_locks:
+                        act_q = act_q.with_for_update()
+                    activity = act_q.first()
                     if not activity:
                         rejected.append(SyncActionRejectedItem(
                             client_action_id=action_id,
@@ -440,33 +508,42 @@ class SyncService:
                     db.commit()
                     db.refresh(new_part)
 
+                    res_data = {"participation_id": new_part.id, "status": new_part.status}
+                    msg = "Successfully registered for community activity"
+                    _record_ledger(action_id, action_type, "accepted", msg, res_data)
                     accepted.append(SyncActionResultItem(
                         client_action_id=action_id,
                         action_type=action_type,
-                        message="Successfully registered for community activity",
-                        data={"participation_id": new_part.id, "status": new_part.status},
+                        message=msg,
+                        data=res_data,
                     ))
 
                 # -----------------------------------------------------------
                 # Action: volunteer_availability
                 # -----------------------------------------------------------
                 elif action_type == "volunteer_availability":
-                    avail = payload.get("availability")
+                    raw_avail = payload.get("availability")
+                    avail = normalize_availability(raw_avail)
                     valid_avail = {"available", "busy", "unavailable"}
-                    if avail not in valid_avail:
+                    if not avail or avail not in valid_avail:
+                        err_msg = f"Invalid availability '{raw_avail}'. Allowed: {sorted(valid_avail)}"
                         rejected.append(SyncActionRejectedItem(
                             client_action_id=action_id,
                             action_type=action_type,
-                            error=f"Invalid availability '{avail}'. Allowed: {sorted(valid_avail)}",
+                            error=err_msg,
                         ))
+                        _record_ledger(action_id, action_type, "rejected", err_msg)
                         continue
 
-                    if user.availability == avail:
+                    if normalize_availability(user.availability) == avail:
+                        res_data = {"availability": avail}
+                        msg = "Availability was already up to date (idempotent)"
+                        _record_ledger(action_id, action_type, "accepted", msg, res_data)
                         accepted.append(SyncActionResultItem(
                             client_action_id=action_id,
                             action_type=action_type,
-                            message="Availability was already up to date (idempotent)",
-                            data={"availability": user.availability},
+                            message=msg,
+                            data=res_data,
                         ))
                         continue
 
@@ -474,19 +551,83 @@ class SyncService:
                     db.commit()
                     db.refresh(user)
 
+                    res_data = {"availability": user.availability}
+                    msg = "Volunteer availability successfully updated"
+                    _record_ledger(action_id, action_type, "accepted", msg, res_data)
                     accepted.append(SyncActionResultItem(
                         client_action_id=action_id,
                         action_type=action_type,
-                        message="Volunteer availability successfully updated",
-                        data={"availability": user.availability},
+                        message=msg,
+                        data=res_data,
+                    ))
+
+                # -----------------------------------------------------------
+                # Action: skill_create (Safe offline skill declaration sync)
+                # -----------------------------------------------------------
+                elif action_type == "skill_create":
+                    title = (payload.get("title") or payload.get("name") or "").strip()
+                    if not title:
+                        err_msg = "Skill title is required for skill_create"
+                        rejected.append(SyncActionRejectedItem(
+                            client_action_id=action_id,
+                            action_type=action_type,
+                            error=err_msg,
+                        ))
+                        _record_ledger(action_id, action_type, "rejected", err_msg)
+                        continue
+
+                    category = normalize_category(payload.get("category"))
+                    proficiency = normalize_proficiency(payload.get("proficiency"))
+                    exp_years = int(payload.get("experience_years") or 0)
+                    description = payload.get("description") or payload.get("experience")
+
+                    existing_skill = db.query(Skill).filter(
+                        Skill.owner_id == user.id,
+                        func.lower(Skill.title) == title.lower(),
+                        func.lower(Skill.category) == category.lower(),
+                    ).first()
+                    if existing_skill:
+                        res_data = {"skill_id": existing_skill.id, "title": existing_skill.title}
+                        msg = "Skill already exists (idempotent)"
+                        _record_ledger(action_id, action_type, "accepted", msg, res_data)
+                        accepted.append(SyncActionResultItem(
+                            client_action_id=action_id,
+                            action_type=action_type,
+                            message=msg,
+                            data=res_data,
+                        ))
+                        continue
+
+                    new_skill = Skill(
+                        owner_id=user.id,
+                        title=title,
+                        category=category,
+                        description=description,
+                        experience_years=max(0, exp_years),
+                        proficiency=proficiency,
+                    )
+                    db.add(new_skill)
+                    db.commit()
+                    db.refresh(new_skill)
+
+                    res_data = {"skill_id": new_skill.id, "title": new_skill.title, "category": new_skill.category}
+                    msg = "Skill created via offline sync"
+                    _record_ledger(action_id, action_type, "accepted", msg, res_data)
+                    accepted.append(SyncActionResultItem(
+                        client_action_id=action_id,
+                        action_type=action_type,
+                        message=msg,
+                        data=res_data,
                     ))
 
                 else:
+                    err_msg = f"Unsupported action type: {action_type}"
                     rejected.append(SyncActionRejectedItem(
                         client_action_id=action_id,
                         action_type=action_type,
-                        error=f"Unsupported action type: {action_type}",
+                        error=err_msg,
                     ))
+                    _record_ledger(action_id, action_type, "rejected", err_msg)
 
             except Exception as e:
                 db.rollback()
