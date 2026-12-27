@@ -22,7 +22,6 @@ import PublicNavbar from '../../components/navigation/PublicNavbar';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
-import { MOCK_STATISTICS } from '../../data/mockData';
 
 export const LandingPage = () => {
   return (
@@ -65,15 +64,15 @@ export const LandingPage = () => {
           </Link>
         </div>
 
-        {/* HERO METRICS STRIP */}
+        {/* HERO CAPABILITY STRIP */}
         <div className="hero-metrics-strip">
           <div className="metric-card">
             <div className="metric-icon">
               <Flame size={22} />
             </div>
             <div>
-              <div className="metric-value">{MOCK_STATISTICS.activeEmergencies} Active</div>
-              <div className="metric-label">Incident Dispatches</div>
+              <div className="metric-value">Multi-Factor</div>
+              <div className="metric-label">Weighted Skill Matching</div>
             </div>
           </div>
 
@@ -82,8 +81,8 @@ export const LandingPage = () => {
               <Users size={22} />
             </div>
             <div>
-              <div className="metric-value">{MOCK_STATISTICS.registeredVolunteers.toLocaleString()}</div>
-              <div className="metric-label">Verified Volunteers</div>
+              <div className="metric-value">RBAC Secured</div>
+              <div className="metric-label">Verified Responder Registry</div>
             </div>
           </div>
 
@@ -92,8 +91,8 @@ export const LandingPage = () => {
               <Zap size={22} />
             </div>
             <div>
-              <div className="metric-value">{MOCK_STATISTICS.skillsIndexed}+</div>
-              <div className="metric-label">Emergency Skill Types</div>
+              <div className="metric-value">9 Domains</div>
+              <div className="metric-label">Standardized Skill Taxonomy</div>
             </div>
           </div>
 
@@ -102,8 +101,8 @@ export const LandingPage = () => {
               <Clock size={22} />
             </div>
             <div>
-              <div className="metric-value">{MOCK_STATISTICS.averageResponseMinutes} min</div>
-              <div className="metric-label">Avg. Dispatch Speed</div>
+              <div className="metric-value">Offline-Ready</div>
+              <div className="metric-label">IndexedDB Queue &amp; Sync</div>
             </div>
           </div>
         </div>

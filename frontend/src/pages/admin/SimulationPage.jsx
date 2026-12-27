@@ -10,21 +10,13 @@ import {
   Clock,
   Layers,
   BarChart3,
-  Calendar,
-  CheckCircle2,
   ArrowLeft,
   Search,
-  Filter,
-  Flame,
-  ShieldAlert,
-  Sliders,
   RotateCcw
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
-import Input from '../../components/common/Input';
-import Select from '../../components/common/Select';
 import { simulationService } from '../../services/simulationService';
 import {
   SIMULATION_STATUSES,

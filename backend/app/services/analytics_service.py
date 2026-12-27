@@ -185,14 +185,24 @@ def get_volunteer_analytics(
         volunteer=int(stats_row.volunteer or 0) if stats_row else 0,
     )
 
-    # Distinct users with skills
-    volunteers_with_skills = db.query(func.count(func.distinct(Skill.owner_id))).scalar() or 0
-    # Volunteers with profile
-    volunteers_with_profile = db.query(func.count(VolunteerProfile.id)).scalar() or 0
-    # Distinct users with certifications
-    volunteers_with_certs = db.query(func.count(func.distinct(VolunteerCertification.user_id))).scalar() or 0
-    # Distinct users with trainings
-    volunteers_with_trainings = db.query(func.count(func.distinct(VolunteerTraining.user_id))).scalar() or 0
+    # Distinct users with skills (honoring date filters when provided)
+    skill_users_q = db.query(func.count(func.distinct(Skill.owner_id))).join(User, Skill.owner_id == User.id)
+    profile_q = db.query(func.count(VolunteerProfile.id)).join(User, VolunteerProfile.user_id == User.id)
+    cert_users_q = db.query(func.count(func.distinct(VolunteerCertification.user_id))).join(User, VolunteerCertification.user_id == User.id)
+    train_users_q = db.query(func.count(func.distinct(VolunteerTraining.user_id))).join(User, VolunteerTraining.user_id == User.id)
+    trans_q = db.query(VolunteerProfile.transportation_type, func.count(VolunteerProfile.id)).join(User, VolunteerProfile.user_id == User.id).filter(VolunteerProfile.transportation_type.isnot(None))
+
+    if filters:
+        skill_users_q = skill_users_q.filter(*filters)
+        profile_q = profile_q.filter(*filters)
+        cert_users_q = cert_users_q.filter(*filters)
+        train_users_q = train_users_q.filter(*filters)
+        trans_q = trans_q.filter(*filters)
+
+    volunteers_with_skills = skill_users_q.scalar() or 0
+    volunteers_with_profile = profile_q.scalar() or 0
+    volunteers_with_certs = cert_users_q.scalar() or 0
+    volunteers_with_trainings = train_users_q.scalar() or 0
 
     # Availability distribution
     avail_rows = db.query(
@@ -202,10 +212,7 @@ def get_volunteer_analytics(
     availability_dist = {avail: count for avail, count in avail_rows if avail}
 
     # Transportation distribution
-    trans_rows = db.query(
-        VolunteerProfile.transportation_type,
-        func.count(VolunteerProfile.id)
-    ).filter(VolunteerProfile.transportation_type.isnot(None)).group_by(VolunteerProfile.transportation_type).all()
+    trans_rows = trans_q.group_by(VolunteerProfile.transportation_type).all()
     transportation_dist = {trans: count for trans, count in trans_rows if trans}
 
     return VolunteerAnalyticsOut(

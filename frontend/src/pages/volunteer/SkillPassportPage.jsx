@@ -44,7 +44,7 @@ export const SkillPassportPage = () => {
   }, [user]);
 
   const handleDownloadCredentials = () => {
-    alert('Exporting cryptographically signed Digital Skill Passport PDF...');
+    window.print();
   };
 
   return (
@@ -52,7 +52,7 @@ export const SkillPassportPage = () => {
       {/* Page Header */}
       <PageHeader
         title="Digital Skill Passport"
-        description="Tamper-evident, verifiable digital responder badge displaying your emergency clearances, trust tier, validated skills, and verified incident hours."
+        description="Server-verified digital responder credential displaying your emergency clearances, reliability tier, validated skills, and verified incident hours."
         actions={
           <div style={{ display: 'flex', gap: '10px' }}>
             <Button variant="outline" onClick={handleDownloadCredentials}>

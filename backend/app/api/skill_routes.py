@@ -23,6 +23,7 @@ from app.models.models import Skill
 from app.models.user import User
 from app.schemas.schemas import SkillCreate, SkillUpdate, SkillOut
 from app.utils.security import get_current_user
+from app.utils.taxonomy import CANONICAL_SKILL_CATEGORIES, normalize_category, normalize_proficiency
 
 
 router = APIRouter(
@@ -30,18 +31,7 @@ router = APIRouter(
     tags=["Skills"],
 )
 
-# Canonical disaster-response skill categories
-CANONICAL_SKILL_CATEGORIES = [
-    "Medical & First Aid",
-    "Search & Rescue",
-    "Firefighting & Hazard Control",
-    "Logistics & Transportation",
-    "Technical, Electrical & Mechanics",
-    "Shelter & Food Management",
-    "Communications & IT",
-    "Psychological & Community Support",
-    "General Emergency Assistance",
-]
+CANONICAL_SKILL_CATEGORIES_LIST = list(CANONICAL_SKILL_CATEGORIES)
 
 
 @router.post(
@@ -62,16 +52,27 @@ def create_skill(
     user can add a skill record.
     """
     new_skill = Skill(
-        title=skill.title,
-        category=skill.category,
+        title=skill.title.strip(),
+        category=normalize_category(skill.category),
         description=skill.description,
         experience_years=skill.experience_years,
-        proficiency=skill.proficiency,
+        proficiency=normalize_proficiency(skill.proficiency),
         owner_id=current_user.id,
     )
     db.add(new_skill)
     db.commit()
     db.refresh(new_skill)
+
+    from app.services.audit_service import AuditService
+    AuditService.record_event(
+        db=db,
+        action="SKILL_CREATE",
+        entity_type="skill",
+        entity_id=new_skill.id,
+        actor_user_id=current_user.id,
+        outcome="success",
+        metadata={"category": new_skill.category, "proficiency": new_skill.proficiency},
+    )
     return new_skill
 
 
@@ -81,7 +82,7 @@ def create_skill(
 )
 def get_skill_categories():
     """Return standard disaster-response skill categories for dropdowns."""
-    return {"categories": CANONICAL_SKILL_CATEGORIES}
+    return {"categories": CANONICAL_SKILL_CATEGORIES_LIST}
 
 
 @router.get(
@@ -105,13 +106,14 @@ def get_my_skills(
 @router.get(
     "/",
     response_model=List[SkillOut],
-    summary="List all skills with search and filters",
+    summary="List all skills with search and filters (authenticated)",
 )
 def list_skills(
     category: Optional[str] = None,
     search: Optional[str] = None,
     proficiency: Optional[str] = None,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     List all skills in the system.
@@ -145,11 +147,12 @@ def list_skills(
 @router.get(
     "/{skill_id}",
     response_model=SkillOut,
-    summary="Get a skill by ID",
+    summary="Get a skill by ID (authenticated)",
 )
 def get_skill(
     skill_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Retrieve a single skill record by its ID."""
     skill = db.query(Skill).filter(Skill.id == skill_id).first()
@@ -193,6 +196,12 @@ def update_skill(
         )
 
     update_data = skill_update.model_dump(exclude_unset=True)
+    if "category" in update_data and update_data["category"] is not None:
+        update_data["category"] = normalize_category(update_data["category"])
+    if "proficiency" in update_data and update_data["proficiency"] is not None:
+        update_data["proficiency"] = normalize_proficiency(update_data["proficiency"])
+    if "title" in update_data and update_data["title"] is not None:
+        update_data["title"] = update_data["title"].strip()
     for field, value in update_data.items():
         setattr(skill, field, value)
 
@@ -234,4 +243,14 @@ def delete_skill(
 
     db.delete(skill)
     db.commit()
+
+    from app.services.audit_service import AuditService
+    AuditService.record_event(
+        db=db,
+        action="SKILL_DELETE",
+        entity_type="skill",
+        entity_id=skill_id,
+        actor_user_id=current_user.id,
+        outcome="success",
+    )
     return None

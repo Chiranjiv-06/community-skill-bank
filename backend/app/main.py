@@ -29,6 +29,8 @@ from app.models.notification import Notification  # noqa: F401
 from app.models.knowledge_document import KnowledgeDocument  # noqa: F401
 from app.models.simulation import SimulationScenario, SimulationRequirement, SimulationResult  # noqa: F401
 from app.models.audit_log import AuditLog  # noqa: F401
+from app.models.password_reset_token import PasswordResetToken  # noqa: F401
+from app.models.sync_action_log import SyncActionLog  # noqa: F401
 
 # Routers
 from app.api.auth import router as auth_router              # POST /auth/login (JSON)
@@ -50,6 +52,7 @@ from app.api.simulation_routes import router as simulation_router  # /api/simula
 from app.api.audit_routes import router as audit_router          # /api/admin/audit-logs, /api/admin/metrics
 
 # Observability
+import os
 import re
 import time
 import uuid
@@ -57,7 +60,12 @@ import logging
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from app.utils.observability import set_request_id, get_request_id, metrics_collector
+from app.utils.observability import (
+    set_request_id,
+    get_request_id,
+    set_client_ip,
+    metrics_collector,
+)
 
 logger = logging.getLogger("app.main")
 
@@ -85,6 +93,7 @@ app.add_middleware(
     "http://127.0.0.1:5173",
     "http://127.0.0.1:3000",
     "https://frontend-theta-ten-93.vercel.app",
+    *( [o.strip() for o in os.getenv("EXTRA_CORS_ORIGINS", "").split(",") if o.strip()] ),
 ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -109,6 +118,8 @@ async def observability_middleware(request: Request, call_next):
         req_id = str(uuid.uuid4())
 
     set_request_id(req_id)
+    client_ip = request.client.host if request.client else None
+    set_client_ip(client_ip)
     t0 = time.time()
 
     try:
@@ -116,6 +127,13 @@ async def observability_middleware(request: Request, call_next):
         duration_ms = (time.time() - t0) * 1000.0
         metrics_collector.record_request(response.status_code, duration_ms)
         response.headers["X-Request-ID"] = req_id
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if request.url.scheme == "https" or os.getenv("ENABLE_HSTS", "").lower() == "true":
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
         return response
     except Exception as exc:
         duration_ms = (time.time() - t0) * 1000.0

@@ -1,0 +1,260 @@
+{
+  "environment": {
+    "executed_at_utc": "2026-12-27T16:50:28.263073+00:00",
+    "seed": 42,
+    "database_backend": "Isolated PostgreSQL 17.9 (community_skill_bank_bench) via SQLAlchemy + psycopg2",
+    "postgresql_version": "PostgreSQL 17.9 on x86_64-windows, compiled by msvc-19.44.35223, 64-bit",
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu_logical_cores": 12,
+    "python_version": "3.11.9",
+    "versions": {
+      "fastapi": "0.141.1",
+      "sqlalchemy": "2.0.51",
+      "pydantic": "2.13.4",
+      "bcrypt": "4.0.1"
+    }
+  },
+  "experiment_1_pg_scalability": [
+    {
+      "n_volunteers": 100,
+      "active_volunteers": 90,
+      "baseline_scanned": 90,
+      "matched_returned": 1,
+      "recommendations_returned": 1,
+      "baseline_p50_ms": 58.845,
+      "baseline_p95_ms": 69.806,
+      "baseline_p99_ms": 71.217,
+      "optimized_p50_ms": 16.664,
+      "optimized_p95_ms": 50.225,
+      "optimized_p99_ms": 71.596,
+      "recommendation_p50_ms": 21.83,
+      "recommendation_p95_ms": 25.106,
+      "recommendation_p99_ms": 25.63,
+      "speedup_factor": 3.53
+    },
+    {
+      "n_volunteers": 500,
+      "active_volunteers": 452,
+      "baseline_scanned": 452,
+      "matched_returned": 5,
+      "recommendations_returned": 5,
+      "baseline_p50_ms": 320.166,
+      "baseline_p95_ms": 366.903,
+      "baseline_p99_ms": 368.716,
+      "optimized_p50_ms": 60.295,
+      "optimized_p95_ms": 108.582,
+      "optimized_p99_ms": 131.056,
+      "recommendation_p50_ms": 72.91,
+      "recommendation_p95_ms": 149.461,
+      "recommendation_p99_ms": 168.171,
+      "speedup_factor": 5.31
+    },
+    {
+      "n_volunteers": 1000,
+      "active_volunteers": 904,
+      "baseline_scanned": 904,
+      "matched_returned": 29,
+      "recommendations_returned": 29,
+      "baseline_p50_ms": 603.653,
+      "baseline_p95_ms": 670.909,
+      "baseline_p99_ms": 674.611,
+      "optimized_p50_ms": 125.711,
+      "optimized_p95_ms": 179.098,
+      "optimized_p99_ms": 180.159,
+      "recommendation_p50_ms": 192.693,
+      "recommendation_p95_ms": 204.479,
+      "recommendation_p99_ms": 205.107,
+      "speedup_factor": 4.8
+    },
+    {
+      "n_volunteers": 5000,
+      "active_volunteers": 4506,
+      "baseline_scanned": 4506,
+      "matched_returned": 83,
+      "recommendations_returned": 50,
+      "baseline_p50_ms": 4293.433,
+      "baseline_p95_ms": 4868.799,
+      "baseline_p99_ms": 5224.558,
+      "optimized_p50_ms": 773.589,
+      "optimized_p95_ms": 815.654,
+      "optimized_p99_ms": 817.633,
+      "recommendation_p50_ms": 805.421,
+      "recommendation_p95_ms": 915.076,
+      "recommendation_p99_ms": 963.12,
+      "speedup_factor": 5.55
+    },
+    {
+      "n_volunteers": 10000,
+      "active_volunteers": 8978,
+      "baseline_scanned": 8978,
+      "matched_returned": 206,
+      "recommendations_returned": 50,
+      "baseline_p50_ms": 12381.056,
+      "baseline_p95_ms": 13487.842,
+      "baseline_p99_ms": 13580.106,
+      "optimized_p50_ms": 1920.089,
+      "optimized_p95_ms": 2251.882,
+      "optimized_p99_ms": 2313.346,
+      "recommendation_p50_ms": 1700.371,
+      "recommendation_p95_ms": 2127.226,
+      "recommendation_p99_ms": 2145.394,
+      "speedup_factor": 6.45
+    }
+  ],
+  "experiment_2_pg_correctness": [
+    {
+      "method": "Naive Proximity Baseline (top-20)",
+      "oracle_eligible_count": 5,
+      "predicted_count": 20,
+      "true_positives": 0,
+      "eligibility_violations_fp": 20,
+      "missed_eligible_fn": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "violation_rate_pct": 100.0
+    },
+    {
+      "method": "Keyword-Skill Only Baseline",
+      "oracle_eligible_count": 5,
+      "predicted_count": 54,
+      "true_positives": 5,
+      "eligibility_violations_fp": 49,
+      "missed_eligible_fn": 0,
+      "precision": 0.0926,
+      "recall": 1.0,
+      "f1_score": 0.1695,
+      "violation_rate_pct": 90.74
+    },
+    {
+      "method": "Remediated Two-Stage Engine",
+      "oracle_eligible_count": 5,
+      "predicted_count": 5,
+      "true_positives": 5,
+      "eligibility_violations_fp": 0,
+      "missed_eligible_fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "violation_rate_pct": 0.0
+    }
+  ],
+  "experiment_2_independent_sql_validation": {
+    "independent_sql_oracle_count": 5,
+    "remediated_engine_count": 5,
+    "exact_oracle_parity": true,
+    "simulation_fulfilled": 32,
+    "simulation_eligible_pool": 146,
+    "simulation_non_double_count_verified": true
+  },
+  "experiment_3_pg_weight_sensitivity": [
+    {
+      "profile": "Production (40/25/15/20)",
+      "weights": "40/25/15/20",
+      "candidates_evaluated": 29,
+      "kendall_tau_b": 1.0,
+      "spearman_rho": 1.0,
+      "top5_overlap_pct": 100.0,
+      "top10_overlap_pct": 100.0
+    },
+    {
+      "profile": "Proximity-Heavy (25/20/10/45)",
+      "weights": "25/20/10/45",
+      "candidates_evaluated": 29,
+      "kendall_tau_b": 0.6601,
+      "spearman_rho": 0.8236,
+      "top5_overlap_pct": 80.0,
+      "top10_overlap_pct": 60.0
+    },
+    {
+      "profile": "Expertise-Heavy (35/35/20/10)",
+      "weights": "35/35/20/10",
+      "candidates_evaluated": 29,
+      "kendall_tau_b": 0.7094,
+      "spearman_rho": 0.8852,
+      "top5_overlap_pct": 40.0,
+      "top10_overlap_pct": 80.0
+    },
+    {
+      "profile": "Equal-Weight (25/25/25/25)",
+      "weights": "25/25/25/25",
+      "candidates_evaluated": 29,
+      "kendall_tau_b": 0.8966,
+      "spearman_rho": 0.9749,
+      "top5_overlap_pct": 100.0,
+      "top10_overlap_pct": 100.0
+    },
+    {
+      "profile": "Binary Skill+Dist (50/0/0/50)",
+      "weights": "50/0/0/50",
+      "candidates_evaluated": 29,
+      "kendall_tau_b": 0.4384,
+      "spearman_rho": 0.5941,
+      "top5_overlap_pct": 80.0,
+      "top10_overlap_pct": 60.0
+    }
+  ],
+  "experiment_4_pg_tcp_concurrency": [
+    {
+      "concurrency_workers": 1,
+      "total_requests": 64,
+      "wall_time_s": 37.619,
+      "throughput_rps": 1.7,
+      "p50_ms": 571.12,
+      "p95_ms": 729.844,
+      "p99_ms": 784.728,
+      "success_2xx": 64,
+      "errors_5xx": 0,
+      "error_rate_pct": 0.0
+    },
+    {
+      "concurrency_workers": 4,
+      "total_requests": 64,
+      "wall_time_s": 14.282,
+      "throughput_rps": 4.48,
+      "p50_ms": 849.528,
+      "p95_ms": 1215.684,
+      "p99_ms": 1311.275,
+      "success_2xx": 64,
+      "errors_5xx": 0,
+      "error_rate_pct": 0.0
+    },
+    {
+      "concurrency_workers": 8,
+      "total_requests": 64,
+      "wall_time_s": 8.264,
+      "throughput_rps": 7.74,
+      "p50_ms": 987.474,
+      "p95_ms": 1113.725,
+      "p99_ms": 1284.449,
+      "success_2xx": 64,
+      "errors_5xx": 0,
+      "error_rate_pct": 0.0
+    },
+    {
+      "concurrency_workers": 16,
+      "total_requests": 64,
+      "wall_time_s": 6.929,
+      "throughput_rps": 9.24,
+      "p50_ms": 1578.584,
+      "p95_ms": 2102.118,
+      "p99_ms": 2153.585,
+      "success_2xx": 64,
+      "errors_5xx": 0,
+      "error_rate_pct": 0.0
+    }
+  ],
+  "experiment_5_pg_sync_reliability": {
+    "total_actions_submitted": 100,
+    "measured_accepted": 65,
+    "measured_conflicts": 15,
+    "measured_rejected": 20,
+    "unique_skills_in_pg_db": 40,
+    "duplicate_db_writes": 0,
+    "concurrent_quota_cap": 2,
+    "concurrent_quota_requests": 8,
+    "concurrent_201_created": 2,
+    "concurrent_409_conflict": 6,
+    "final_assignments_on_capped_req": 2
+  }
+}

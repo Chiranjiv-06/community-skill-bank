@@ -11,6 +11,8 @@
 import { api } from './api.js';
 import { parseEmergencyId } from './emergencyService.js';
 import { DEV_NEARBY_VOLUNTEERS } from '../data/devMatching.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 export const matchingService = {
   /**
@@ -27,24 +29,31 @@ export const matchingService = {
         if (data && Array.isArray(data.matches)) {
           let matches = data.matches.map((m) => {
             const primaryReq = m.matched_requirements?.[0] || {};
+            const bd = m.score_breakdown || {};
+            const expPts = bd.experience ?? bd.experience_score ?? 0;
             return {
               id: `match-${m.volunteer_id}`,
               volunteerId: String(m.volunteer_id),
               volunteerName: m.full_name,
-              skill: primaryReq.skill_title || primaryReq.skill_category || 'Disaster First Responder',
-              category: primaryReq.skill_category || 'General',
-              proficiency: primaryReq.proficiency || 'Intermediate',
-              experience: `${m.score_breakdown?.experience_score || 0} pts`,
+              skill: primaryReq.matched_skill_title || primaryReq.skill_title || primaryReq.skill_category || 'Disaster First Responder',
+              category: primaryReq.skill_category || 'General Emergency Assistance',
+              proficiency: primaryReq.proficiency || 'intermediate',
+              experience: `${expPts} pts (${primaryReq.experience_years ?? 0} yrs)`,
               distance: `${m.distance_km} km`,
               distance_km: m.distance_km,
               matchScore: `${Math.round(m.match_score)}%`,
               rawScore: m.match_score,
-              eligibility: 'Eligible - Rapid Surge',
+              eligibility: 'Eligible - Verified Criteria',
               isAvailable: true,
-              phone: m.phone || 'Recorded',
-              email: m.email,
+              phone: m.phone || 'Protected until dispatch',
+              email: m.email || null,
               transportation: 'Field Ready',
-              scoreBreakdown: m.score_breakdown,
+              scoreBreakdown: {
+                skill_match: bd.skill_match ?? 0,
+                proficiency: bd.proficiency ?? 0,
+                experience: expPts,
+                proximity: bd.proximity ?? 0,
+              },
               matchedRequirements: m.matched_requirements
             };
           });
@@ -59,8 +68,13 @@ export const matchingService = {
           return matches;
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[matchingService] GET /api/emergencies/${numericId}/match-volunteers failed:`, err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     // Development / offline fallback
@@ -134,8 +148,13 @@ export const matchingService = {
           });
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[matchingService] GET /api/emergencies/${numericId}/recommendations failed:`, err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     // Development / offline fallback

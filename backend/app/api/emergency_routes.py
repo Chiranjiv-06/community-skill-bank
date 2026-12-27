@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.database.dependencies import get_db
 from app.models.models import Emergency
 from app.models.emergency_requirement import EmergencyRequirement
+from app.models.emergency_assignment import EmergencyAssignment
 from app.models.user import User
 from app.schemas.schemas import (
     EmergencyCreate,
@@ -29,6 +30,7 @@ from app.services.matching_service import match_volunteers_for_emergency
 from app.services.emergency_intelligence_service import analyze_emergency_intelligence
 from app.services.recommendation_service import generate_volunteer_recommendations
 from app.services.audit_service import AuditService
+from app.utils.taxonomy import normalize_category, normalize_proficiency
 
 
 router = APIRouter(
@@ -55,6 +57,16 @@ def report_emergency(
     db.add(new_emergency)
     db.commit()
     db.refresh(new_emergency)
+
+    AuditService.record_event(
+        db=db,
+        action="EMERGENCY_CREATE",
+        entity_type="emergency",
+        entity_id=new_emergency.id,
+        actor_user_id=current_user.id,
+        outcome="success",
+        metadata={"severity": new_emergency.severity, "category": new_emergency.category},
+    )
 
     return new_emergency
 
@@ -143,6 +155,16 @@ def update_emergency(
 
     db.commit()
     db.refresh(emergency)
+
+    AuditService.record_event(
+        db=db,
+        action="EMERGENCY_UPDATE",
+        entity_type="emergency",
+        entity_id=emergency.id,
+        actor_user_id=current_user.id,
+        outcome="success",
+        metadata={"updated_fields": sorted(update_data.keys())},
+    )
 
     return emergency
 
@@ -240,9 +262,12 @@ def create_emergency_requirement(
             detail="Not authorized to add requirements to this emergency"
         )
 
+    req_data = requirement.model_dump()
+    req_data["skill_category"] = normalize_category(req_data.get("skill_category"))
+    req_data["min_proficiency"] = normalize_proficiency(req_data.get("min_proficiency"))
     new_requirement = EmergencyRequirement(
         emergency_id=emergency.id,
-        **requirement.model_dump()
+        **req_data
     )
 
     db.add(new_requirement)
@@ -330,6 +355,10 @@ def update_emergency_requirement(
         )
 
     update_data = updates.model_dump(exclude_unset=True)
+    if "skill_category" in update_data and update_data["skill_category"] is not None:
+        update_data["skill_category"] = normalize_category(update_data["skill_category"])
+    if "min_proficiency" in update_data and update_data["min_proficiency"] is not None:
+        update_data["min_proficiency"] = normalize_proficiency(update_data["min_proficiency"])
     for field, value in update_data.items():
         setattr(requirement, field, value)
 
@@ -397,6 +426,43 @@ def delete_emergency_requirement(
 calculate_distance = haversine_distance
 
 
+def _redact_volunteer_contacts_if_unauthorized(
+    db: Session,
+    emergency_id: int,
+    current_user: User,
+    records: list,
+    id_key: str = "id",
+) -> None:
+    """
+    Protect volunteer email and phone PII from non-admin incident reporters
+    unless the volunteer has already accepted or been actively dispatched to this emergency.
+    """
+    if current_user.role == "admin":
+        return
+
+    consented_vol_ids = {
+        row[0]
+        for row in db.query(EmergencyAssignment.volunteer_id)
+        .filter(
+            EmergencyAssignment.emergency_id == emergency_id,
+            EmergencyAssignment.status.in_(["accepted", "assigned", "in_progress", "completed"]),
+        )
+        .all()
+    }
+
+    for rec in records:
+        if isinstance(rec, dict):
+            vid = rec.get(id_key)
+            if vid not in consented_vol_ids:
+                rec["email"] = None
+                rec["phone"] = None
+        else:
+            vid = getattr(rec, id_key, None)
+            if vid not in consented_vol_ids:
+                rec.email = None
+                rec.phone = None
+
+
 @router.get("/{emergency_id}/nearby-volunteers")
 def nearby_volunteers(
     emergency_id: int,
@@ -406,7 +472,8 @@ def nearby_volunteers(
 ):
     """
     Find eligible nearby volunteers for an emergency incident within radius_km.
-    Delegates spatial calculation and travel-distance constraint filtering to location_service.
+    Access restricted to emergency reporter or administrators.
+    Volunteer contact PII (email/phone) is withheld from non-admin callers until assignment acceptance.
     """
     if radius_km <= 0:
         raise HTTPException(
@@ -426,10 +493,23 @@ def nearby_volunteers(
             detail="Emergency not found"
         )
 
+    if emergency.reporter_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access nearby volunteers for this emergency",
+        )
+
     volunteers = get_nearby_eligible_volunteers(
         db=db,
         emergency=emergency,
         radius_km=radius_km,
+    )
+    _redact_volunteer_contacts_if_unauthorized(
+        db=db,
+        emergency_id=emergency.id,
+        current_user=current_user,
+        records=volunteers,
+        id_key="id",
     )
 
     return {
@@ -483,13 +563,21 @@ def match_volunteers(
             detail="Not authorized to access matching recommendations for this emergency",
         )
 
-    return match_volunteers_for_emergency(
+    result = match_volunteers_for_emergency(
         db=db,
         emergency=emergency,
         radius_km=radius_km,
         min_score=min_score,
         limit=limit,
     )
+    _redact_volunteer_contacts_if_unauthorized(
+        db=db,
+        emergency_id=emergency.id,
+        current_user=current_user,
+        records=result.matches,
+        id_key="volunteer_id",
+    )
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -585,7 +673,7 @@ def get_emergency_recommendations_endpoint(
             detail="Not authorized to access recommendations for this emergency",
         )
 
-    return generate_volunteer_recommendations(
+    result = generate_volunteer_recommendations(
         db=db,
         emergency=emergency,
         radius_km=radius_km,
@@ -593,5 +681,13 @@ def get_emergency_recommendations_endpoint(
         limit=limit,
         only_unfulfilled=only_unfulfilled,
     )
+    _redact_volunteer_contacts_if_unauthorized(
+        db=db,
+        emergency_id=emergency.id,
+        current_user=current_user,
+        records=result.recommendations,
+        id_key="volunteer_id",
+    )
+    return result
 
 

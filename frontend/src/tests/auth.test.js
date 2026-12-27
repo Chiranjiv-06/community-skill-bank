@@ -61,9 +61,10 @@ async function runTests() {
   console.log('✔ TEST 5 PASSED: Invalid credentials trigger human-readable error');
 
   // TEST 6: Register a new development user
+  const testEmail = `david_${Date.now()}@resilience.org`;
   const newRegistration = await authService.register({
     fullName: 'David Kincaid',
-    email: 'david@resilience.org',
+    email: testEmail,
     password: 'securePassword!',
     phone: '+1 555 456 7890',
     location: 'District 3 - Coastal Sector'
@@ -74,8 +75,8 @@ async function runTests() {
 
   // TEST 6B: Login with newly registered user
   await authService.logout();
-  const newLogin = await authService.login({ email: 'david@resilience.org', password: 'securePassword!' });
-  console.assert(newLogin?.user?.email === 'david@resilience.org', 'TEST 6B Failed: New user login failed');
+  const newLogin = await authService.login({ email: testEmail, password: 'securePassword!' });
+  console.assert(newLogin?.user?.email === testEmail, 'TEST 6B Failed: New user login failed');
   console.log('✔ TEST 6B PASSED: Can immediately login with newly registered development user');
 
   // TEST 7: Check user object shape

@@ -239,6 +239,7 @@ async function runStage16QASuite() {
     '/volunteer/certifications',
     '/volunteer/training',
     '/volunteer/skill-passport',
+    '/volunteer/analytics',
     '/volunteer/activities',
     '/volunteer/my-activities',
     '/volunteer/contributions',

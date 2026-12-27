@@ -16,6 +16,7 @@ import {
 import { realtimeService } from './realtimeService.js';
 import { connectivityService } from './connectivityService.js';
 import { offlineSyncService } from './offlineSyncService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const ACTIVITIES_KEY = 'csb_dev_activities';
 const PARTICIPATIONS_KEY = 'csb_dev_activity_participations';
@@ -175,7 +176,7 @@ export const communityService = {
         endpoint += `?${params.toString()}`;
       }
       const data = await api.get(endpoint);
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         let list = data.map(normalizeActivity);
         if (filters.search && filters.search.trim()) {
           const q = filters.search.toLowerCase().trim();
@@ -190,6 +191,9 @@ export const communityService = {
         return list;
       }
     } catch (err) {
+      if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+        throw err;
+      }
       console.warn('[communityService] GET /api/community/activities failed, using fallback:', err.message);
     }
 

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.database.dependencies import get_db
 from app.models.user import User
 from app.schemas.users import UserLogin
+from app.utils.rate_limit import rate_limit
 from app.utils.security import verify_password, create_access_token
 from app.services.audit_service import AuditService
 
@@ -22,7 +23,11 @@ router = APIRouter(
 )
 
 
-@router.post("/login", summary="Login with email and password (JSON body)")
+@router.post(
+    "/login",
+    summary="Login with email and password (JSON body)",
+    dependencies=[Depends(rate_limit("auth_login", max_requests=20, window_seconds=60))],
+)
 def login(user_data: UserLogin, db: Session = Depends(get_db)):
     """
     Authenticate a user with email + password.
@@ -31,7 +36,8 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
 
     JWT payload: { sub: user_id, email: user_email, role: user_role }
     """
-    user = db.query(User).filter(User.email == user_data.email).first()
+    normalized_email = user_data.email.strip().lower()
+    user = db.query(User).filter(User.email == normalized_email).first()
 
     if not user or not verify_password(user_data.password, str(user.hashed_password)):
         AuditService.record_event(
@@ -46,6 +52,21 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
+        )
+
+    if not user.is_active:
+        AuditService.record_event(
+            db=db,
+            action="AUTH_LOGIN_FAILURE",
+            entity_type="user",
+            entity_id=user.id,
+            actor_user_id=user.id,
+            outcome="failure",
+            metadata={"reason": "inactive_account"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Contact an administrator.",
         )
 
     AuditService.record_event(

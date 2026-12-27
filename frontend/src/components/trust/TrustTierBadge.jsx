@@ -8,7 +8,7 @@ import { ShieldCheck, ShieldAlert, Award } from 'lucide-react';
  */
 export const TrustTierBadge = ({
   tier = 'Tier 1 — Registered Volunteer',
-  score = 70,
+  score = null,
   verificationStatus = 'Fully Verified',
   showScore = true
 }) => {
@@ -24,10 +24,16 @@ export const TrustTierBadge = ({
         <span>{tier.split('—')[0].trim()}</span>
       </Badge>
 
-      {showScore && typeof score === 'number' && (
-        <Badge variant={score >= 90 ? 'success' : score >= 75 ? 'primary' : 'warning'} style={{ fontWeight: 700 }}>
-          Trust Score: {score}/100
-        </Badge>
+      {showScore && (
+        typeof score === 'number' ? (
+          <Badge variant={score >= 90 ? 'success' : score >= 75 ? 'primary' : 'warning'} style={{ fontWeight: 700 }}>
+            Trust Score: {score}/100
+          </Badge>
+        ) : (
+          <Badge variant="neutral" style={{ fontWeight: 600 }}>
+            Trust Score: Pending Evaluation
+          </Badge>
+        )
       )}
 
       {verificationStatus === 'Fully Verified' ? (

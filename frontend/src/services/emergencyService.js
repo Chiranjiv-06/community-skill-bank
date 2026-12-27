@@ -13,10 +13,11 @@ import {
   EMERGENCY_SEVERITIES,
   REQUIREMENT_URGENCIES
 } from '../data/devEmergencies.js';
-import { SKILL_CATEGORIES, PROFICIENCY_LEVELS } from '../data/skillCategories.js';
+import { SKILL_CATEGORIES, PROFICIENCY_LEVELS, normalizeSkillCategory } from '../data/skillCategories.js';
 import { realtimeService } from './realtimeService.js';
 import { connectivityService } from './connectivityService.js';
 import { offlineSyncService } from './offlineSyncService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_emergencies';
 
@@ -43,6 +44,7 @@ export const normalizeRequirement = (req) => {
     minProficiency: capProficiency(req.min_proficiency || req.minProficiency),
     minVolunteers: minVols,
     urgency: (req.urgency || 'medium').toLowerCase(),
+    requiresVerification: Boolean(req.requires_verification ?? req.requiresVerification ?? false),
     fulfillmentStatus: req.fulfillmentStatus || `0 / ${minVols} Allocated`,
     createdTime: req.created_at || req.createdTime || new Date().toISOString(),
     updatedTime: req.updated_at || req.updatedTime || req.created_at || new Date().toISOString()
@@ -111,7 +113,7 @@ export const emergencyService = {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored !== null) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed.map((item) => normalizeEmergency(item));
         }
       }
@@ -184,6 +186,9 @@ export const emergencyService = {
         return filtered;
       }
     } catch (err) {
+      if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+        throw err;
+      }
       console.warn('[emergencyService] Backend /api/emergencies/ unavailable, using fallback:', err.message);
     }
 
@@ -231,6 +236,9 @@ export const emergencyService = {
           return normalized;
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[emergencyService] Backend /api/emergencies/${numericId} failed:`, err.message);
       }
     }
@@ -317,6 +325,9 @@ export const emergencyService = {
         return normalized;
       }
     } catch (err) {
+      if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+        throw err;
+      }
       console.warn('[emergencyService] Live createEmergency failed, falling back:', err.message);
     }
 
@@ -396,6 +407,9 @@ export const emergencyService = {
           return normalized;
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[emergencyService] PATCH /api/emergencies/${numericId} failed:`, err.message);
       }
     }
@@ -456,6 +470,9 @@ export const emergencyService = {
           return normalized;
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn(`[emergencyService] PATCH /api/emergencies/${numericId}/status failed:`, err.message);
       }
     }
@@ -546,7 +563,7 @@ export const emergencyService = {
    */
   async createRequirement(emergencyId, data) {
     const skill = data.skill?.trim();
-    const category = data.category;
+    const category = normalizeSkillCategory(data.category);
     const minProficiency = capProficiency(data.minProficiency);
     const minVolunteers = Number(data.minVolunteers);
     const urgency = (data.urgency || 'medium').toLowerCase();
@@ -574,8 +591,9 @@ export const emergencyService = {
           skill_category: category,
           skill_title: skill,
           min_volunteers_needed: minVolunteers,
-          min_proficiency: minProficiency,
-          urgency: urgency
+          min_proficiency: minProficiency.toLowerCase(),
+          urgency: urgency,
+          requires_verification: Boolean(data.requiresVerification ?? data.requires_verification ?? false)
         };
         const created = await api.post(`/api/emergencies/${numericId}/requirements`, payload);
         if (created) {
@@ -651,10 +669,13 @@ export const emergencyService = {
       try {
         const payload = {};
         if (skill !== undefined) payload.skill_title = skill;
-        if (category !== undefined) payload.skill_category = category;
-        if (minProficiency !== undefined) payload.min_proficiency = minProficiency;
+        if (category !== undefined) payload.skill_category = normalizeSkillCategory(category);
+        if (minProficiency !== undefined) payload.min_proficiency = minProficiency.toLowerCase();
         if (minVolunteers !== undefined) payload.min_volunteers_needed = minVolunteers;
         if (urgency !== undefined) payload.urgency = urgency;
+        if (data.requiresVerification !== undefined || data.requires_verification !== undefined) {
+          payload.requires_verification = Boolean(data.requiresVerification ?? data.requires_verification);
+        }
 
         const updated = await api.patch(`/api/emergencies/${numEmgId}/requirements/${numReqId}`, payload);
         if (updated) {

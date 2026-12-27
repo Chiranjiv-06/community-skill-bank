@@ -108,11 +108,16 @@ export const EmergencyMap = ({
       </div>
     `);
 
-    // Add Nearby Volunteer Markers
+    // Add Nearby Volunteer Markers ONLY when valid coordinates are explicitly provided
     const volunteerMarkers = [];
+    let withheldMarkerCount = 0;
     nearbyVolunteers.forEach((vol) => {
-      const volLat = vol.latitude || (emergencyLat + (Math.random() - 0.5) * 0.04);
-      const volLng = vol.longitude || (emergencyLng + (Math.random() - 0.5) * 0.04);
+      const volLat = Number(vol.latitude);
+      const volLng = Number(vol.longitude);
+      if (isNaN(volLat) || isNaN(volLng) || (volLat === 0 && volLng === 0) || vol.latitude === undefined || vol.latitude === null) {
+        withheldMarkerCount++;
+        return;
+      }
 
       const volIcon = L.divIcon({
         className: 'volunteer-map-pin',
@@ -254,6 +259,12 @@ export const EmergencyMap = ({
             Nearby Responders ({nearbyVolunteers.length})
           </span>
         </div>
+
+        {nearbyVolunteers.some((v) => v.latitude === undefined || v.latitude === null) && (
+          <div style={{ fontSize: '10px', color: 'var(--text-muted)', maxWidth: '210px', lineHeight: 1.3 }}>
+            Exact responder pins withheld for privacy; view distances in Nearby Responders list.
+          </div>
+        )}
       </div>
     </div>
   );

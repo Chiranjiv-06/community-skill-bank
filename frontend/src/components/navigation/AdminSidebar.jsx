@@ -35,6 +35,7 @@ import IconButton from '../common/IconButton';
 import Badge from '../common/Badge';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
 
 export const AdminSidebar = ({
   isCollapsed = false,
@@ -43,6 +44,7 @@ export const AdminSidebar = ({
   isOpen = false,
   onCloseMobile = () => {}
 }) => {
+  const { unreadCount } = useNotifications() || { unreadCount: 0 };
   const { theme, toggleTheme } = useTheme();
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -108,7 +110,6 @@ export const AdminSidebar = ({
               label="Emergencies"
               icon={<Flame size={19} color="var(--color-critical)" />}
               isCollapsed={isCollapsed && !isMobile}
-              badge={<Badge variant="critical" style={{ fontSize: '10px', padding: '1px 6px' }}>3</Badge>}
               onClick={isMobile ? onCloseMobile : undefined}
             />
             <NavItem
@@ -120,15 +121,8 @@ export const AdminSidebar = ({
             />
             <NavItem
               to="/admin/matching"
-              label="Matching Engine"
+              label="Volunteer Matching & Recommendations"
               icon={<GitMerge size={19} />}
-              isCollapsed={isCollapsed && !isMobile}
-              onClick={isMobile ? onCloseMobile : undefined}
-            />
-            <NavItem
-              to="/admin/recommendations"
-              label="Recommendations"
-              icon={<Sparkles size={19} />}
               isCollapsed={isCollapsed && !isMobile}
               onClick={isMobile ? onCloseMobile : undefined}
             />
@@ -200,7 +194,6 @@ export const AdminSidebar = ({
               label="Verification Queue"
               icon={<ListChecks size={19} />}
               isCollapsed={isCollapsed && !isMobile}
-              badge={<Badge variant="warning" style={{ fontSize: '10px', padding: '1px 6px' }}>4</Badge>}
               onClick={isMobile ? onCloseMobile : undefined}
             />
           </ul>
@@ -229,6 +222,7 @@ export const AdminSidebar = ({
               label="Notifications"
               icon={<Bell size={19} />}
               isCollapsed={isCollapsed && !isMobile}
+              badge={unreadCount > 0 ? <Badge variant="critical" style={{ fontSize: '10px', padding: '1px 6px' }}>{unreadCount}</Badge> : null}
               onClick={isMobile ? onCloseMobile : undefined}
             />
             <NavItem

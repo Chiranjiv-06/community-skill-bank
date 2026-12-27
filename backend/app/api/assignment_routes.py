@@ -6,6 +6,9 @@ Supports volunteer self-service applications, authority dispatch, requirement fu
 and deterministic lifecycle state transitions.
 """
 
+from contextlib import nullcontext
+from collections import defaultdict
+import threading
 from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -33,6 +36,14 @@ from app.services.notification_service import NotificationService
 from app.services.audit_service import AuditService
 
 router = APIRouter(tags=["Response & Assignment Lifecycle"])
+
+_req_quota_locks_guard = threading.Lock()
+_req_quota_locks: dict[int, threading.Lock] = defaultdict(threading.Lock)
+
+
+def _get_req_quota_lock(requirement_id: int) -> threading.Lock:
+    with _req_quota_locks_guard:
+        return _req_quota_locks[requirement_id]
 
 
 def _populate_assignment_out(assignment: EmergencyAssignment) -> AssignmentOut:
@@ -415,61 +426,125 @@ def create_or_invite_assignment(
             detail=f"User role '{target_user.role}' is not an eligible volunteer role for deployment",
         )
 
-    # Validate requirement belongs to this emergency
-    if payload.requirement_id is not None:
-        req = (
-            db.query(EmergencyRequirement)
-            .filter(
+    # Validate requirement belongs to this emergency and check capacity
+    target_req = None
+    # Protect requirement quota evaluation and assignment persistence against concurrent races
+    quota_lock = _get_req_quota_lock(payload.requirement_id) if payload.requirement_id is not None else nullcontext()
+    with quota_lock:
+        if payload.requirement_id is not None:
+            req_q = db.query(EmergencyRequirement).filter(
                 EmergencyRequirement.id == payload.requirement_id,
                 EmergencyRequirement.emergency_id == emergency_id,
             )
+            if db.bind and db.bind.dialect.name != "sqlite":
+                req_q = req_q.with_for_update()
+            target_req = req_q.first()
+            if not target_req:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Requirement ID {payload.requirement_id} does not belong to emergency ID {emergency_id}",
+                )
+
+            if payload.initial_status == "assigned":
+                active_for_req = (
+                    db.query(EmergencyAssignment)
+                    .filter(
+                        EmergencyAssignment.emergency_id == emergency_id,
+                        EmergencyAssignment.requirement_id == payload.requirement_id,
+                        EmergencyAssignment.volunteer_id != payload.volunteer_id,
+                        EmergencyAssignment.status.in_(["assigned", "in_progress", "completed"]),
+                    )
+                    .count()
+                )
+                if active_for_req >= target_req.min_volunteers_needed:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            f"Requirement '{target_req.skill_category}' has already reached capacity "
+                            f"({active_for_req}/{target_req.min_volunteers_needed})."
+                        ),
+                    )
+
+        # Check for existing record
+        existing = (
+            db.query(EmergencyAssignment)
+            .options(
+                joinedload(EmergencyAssignment.volunteer),
+                joinedload(EmergencyAssignment.requirement),
+                joinedload(EmergencyAssignment.emergency),
+            )
+            .filter(
+                EmergencyAssignment.emergency_id == emergency_id,
+                EmergencyAssignment.volunteer_id == payload.volunteer_id,
+            )
             .first()
         )
-        if not req:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Requirement ID {payload.requirement_id} does not belong to emergency ID {emergency_id}",
-            )
 
-    # Check for existing record
-    existing = (
-        db.query(EmergencyAssignment)
-        .options(
-            joinedload(EmergencyAssignment.volunteer),
-            joinedload(EmergencyAssignment.requirement),
-            joinedload(EmergencyAssignment.emergency),
+        now = datetime.now()
+
+        if existing:
+            if existing.status in ["assigned", "in_progress"]:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Volunteer is already actively {existing.status} to this emergency",
+                )
+            if existing.status == "completed":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Volunteer has already completed their assignment for this emergency",
+                )
+
+            # Reuse existing record (pending, accepted, rejected, cancelled)
+            existing.status = payload.initial_status
+            existing.requirement_id = payload.requirement_id
+            existing.assigned_by_id = current_user.id
+            if payload.match_score_at_assignment is not None:
+                existing.match_score_at_assignment = payload.match_score_at_assignment
+            if payload.admin_notes:
+                existing.admin_notes = payload.admin_notes
+            if payload.initial_status == "assigned":
+                existing.responded_at = now
+
+            if payload.volunteer_id != current_user.id:
+                NotificationService.create_notification(
+                    db=db,
+                    user_id=payload.volunteer_id,
+                    title="Emergency Assignment Invitation" if payload.initial_status == "pending" else "New Emergency Assignment",
+                    message=f"You have been {'invited to' if payload.initial_status == 'pending' else 'assigned to'} emergency: {emergency.title}.",
+                    type="assignment_invitation",
+                    severity="warning",
+                    related_entity_type="emergency_assignment",
+                    related_entity_id=existing.id,
+                    auto_commit=False,
+                )
+
+            db.commit()
+            db.refresh(existing)
+            AuditService.record_event(
+                db=db,
+                action="ASSIGNMENT_STATUS_CHANGE",
+                entity_type="emergency_assignment",
+                entity_id=existing.id,
+                actor_user_id=current_user.id,
+                outcome="success",
+                metadata={"assignment_id": existing.id, "new_status": existing.status},
+            )
+            return _populate_assignment_out(existing)
+
+        # Create new assignment record
+        new_assignment = EmergencyAssignment(
+            emergency_id=emergency_id,
+            volunteer_id=payload.volunteer_id,
+            requirement_id=payload.requirement_id,
+            status=payload.initial_status,
+            assigned_by_id=current_user.id,
+            match_score_at_assignment=payload.match_score_at_assignment,
+            admin_notes=payload.admin_notes,
+            responded_at=now if payload.initial_status == "assigned" else None,
         )
-        .filter(
-            EmergencyAssignment.emergency_id == emergency_id,
-            EmergencyAssignment.volunteer_id == payload.volunteer_id,
-        )
-        .first()
-    )
 
-    now = datetime.now()
-
-    if existing:
-        if existing.status in ["assigned", "in_progress"]:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"Volunteer is already actively {existing.status} to this emergency",
-            )
-        if existing.status == "completed":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Volunteer has already completed their assignment for this emergency",
-            )
-
-        # Reuse existing record (pending, accepted, rejected, cancelled)
-        existing.status = payload.initial_status
-        existing.requirement_id = payload.requirement_id
-        existing.assigned_by_id = current_user.id
-        if payload.match_score_at_assignment is not None:
-            existing.match_score_at_assignment = payload.match_score_at_assignment
-        if payload.admin_notes:
-            existing.admin_notes = payload.admin_notes
-        if payload.initial_status == "assigned":
-            existing.responded_at = now
+        db.add(new_assignment)
+        db.flush()
 
         if payload.volunteer_id != current_user.id:
             NotificationService.create_notification(
@@ -480,60 +555,19 @@ def create_or_invite_assignment(
                 type="assignment_invitation",
                 severity="warning",
                 related_entity_type="emergency_assignment",
-                related_entity_id=existing.id,
+                related_entity_id=new_assignment.id,
                 auto_commit=False,
             )
 
-        db.commit()
-        db.refresh(existing)
-        AuditService.record_event(
-            db=db,
-            action="ASSIGNMENT_STATUS_CHANGE",
-            entity_type="emergency_assignment",
-            entity_id=existing.id,
-            actor_user_id=current_user.id,
-            outcome="success",
-            metadata={"assignment_id": existing.id, "new_status": existing.status},
-        )
-        return _populate_assignment_out(existing)
-
-    # Create new assignment record
-    new_assignment = EmergencyAssignment(
-        emergency_id=emergency_id,
-        volunteer_id=payload.volunteer_id,
-        requirement_id=payload.requirement_id,
-        status=payload.initial_status,
-        assigned_by_id=current_user.id,
-        match_score_at_assignment=payload.match_score_at_assignment,
-        admin_notes=payload.admin_notes,
-        responded_at=now if payload.initial_status == "assigned" else None,
-    )
-
-    db.add(new_assignment)
-    db.flush()
-
-    if payload.volunteer_id != current_user.id:
-        NotificationService.create_notification(
-            db=db,
-            user_id=payload.volunteer_id,
-            title="Emergency Assignment Invitation" if payload.initial_status == "pending" else "New Emergency Assignment",
-            message=f"You have been {'invited to' if payload.initial_status == 'pending' else 'assigned to'} emergency: {emergency.title}.",
-            type="assignment_invitation",
-            severity="warning",
-            related_entity_type="emergency_assignment",
-            related_entity_id=new_assignment.id,
-            auto_commit=False,
-        )
-
-    try:
-        db.commit()
-        db.refresh(new_assignment)
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Volunteer is already assigned or invited to this emergency",
-        )
+        try:
+            db.commit()
+            db.refresh(new_assignment)
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Volunteer is already assigned or invited to this emergency",
+            )
 
     # Eager load relationships for return
     assignment = (
@@ -742,6 +776,29 @@ def update_emergency_assignment(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid status transition from '{current}' to '{target}'. Valid targets: {', '.join(valid_targets)}",
             )
+
+        eff_req_id = payload.requirement_id if payload.requirement_id is not None else assignment.requirement_id
+        if target in ("assigned", "in_progress") and eff_req_id is not None and current not in ("assigned", "in_progress", "completed"):
+            eff_req = db.query(EmergencyRequirement).filter(EmergencyRequirement.id == eff_req_id).first()
+            if eff_req:
+                active_for_req = (
+                    db.query(EmergencyAssignment)
+                    .filter(
+                        EmergencyAssignment.emergency_id == emergency_id,
+                        EmergencyAssignment.requirement_id == eff_req_id,
+                        EmergencyAssignment.id != assignment.id,
+                        EmergencyAssignment.status.in_(["assigned", "in_progress", "completed"]),
+                    )
+                    .count()
+                )
+                if active_for_req >= eff_req.min_volunteers_needed:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            f"Requirement '{eff_req.skill_category}' has already reached capacity "
+                            f"({active_for_req}/{eff_req.min_volunteers_needed})."
+                        ),
+                    )
 
         assignment.status = target
         if target == "assigned":

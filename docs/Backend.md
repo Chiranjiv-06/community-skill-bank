@@ -16,15 +16,15 @@ The **Community Skill Bank for Disaster & Emergency Response** is an enterprise-
 
 ## 2. Technical Stack & Infrastructure
 
-- **Language & Runtime**: Python 3.13+
+- **Language & Runtime**: Python 3.11.9 (`venv`; FastAPI `0.141.1`)
 - **Web Framework**: FastAPI (Async ASGI)
-- **Database**: PostgreSQL (Production) / SQLite In-Memory (Automated Testing)
-- **ORM & Data Layer**: SQLAlchemy 2.0 (Declarative Mapping, Unit-of-Work, Connection Pooling)
-- **Database Migrations**: Alembic (Additive, zero data-loss migration lineage)
-- **Data Validation & Serialization**: Pydantic v2 (Strict typing, extra-attribute forbidden guards)
-- **Authentication & Security**: JWT (JSON Web Tokens) with `HS256`, Argon2 / Passlib Bcrypt hashing
-- **Real-Time Communication**: Native asynchronous WebSocket connection manager with user-scoped message routing
-- **Observability**: Contextual `X-Request-ID` correlation middleware, structured logging, in-process latency/throughput metrics collector, and health probes
+- **Database**: PostgreSQL (`psycopg2-binary`, Production) / Isolated SQLite (Pytest & Reproducible Benchmarks)
+- **ORM & Data Layer**: SQLAlchemy 2.0.51 (19 registered tables, Declarative Mapping, Unit-of-Work, Connection Pooling)
+- **Database Migrations**: Alembic 1.18.5 (13 revisions, current head `f5a6b7c8d9e0`, additive non-destructive lineage)
+- **Data Validation & Serialization**: Pydantic v2 (`2.13.4`) with `email-validator`
+- **Authentication & Security**: JWT (`HS256` via `python-jose`), native `bcrypt` `4.0.1` password hashing (direct, 72-byte UTF-8 bounded), SHA-256 single-use expiring password reset tokens (`PasswordResetToken`), single-use 30s WebSocket handshake tickets (`POST /api/ws/ticket`), and per-IP sliding-window rate limiting
+- **Real-Time Communication**: Native asynchronous WebSocket connection manager (`WS /api/ws`) with ticket/subprotocol authentication and user-scoped routing
+- **Observability**: Contextual `X-Request-ID` correlation middleware, automatic client IP propagation, sensitive-key log sanitization, HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, conditional HSTS), and in-process metrics collector
 
 ---
 
@@ -340,31 +340,33 @@ gitGraph
     commit id: "b1c2d3e4f5a6 (M17 Notifications)"
     commit id: "c2d3e4f5a6b7 (M15 Knowledge)"
     commit id: "d3e4f5a6b7c8 (M19 Simulations)"
-    commit id: "e4f5a6b7c8d9 (M20 Audit Logs - HEAD)"
+    commit id: "e4f5a6b7c8d9 (M20 Audit Logs)"
+    commit id: "f5a6b7c8d9e0 (Security/Taxonomy/Sync - HEAD)"
 ```
 
 ### Complete Migration History:
-1. `b3c4d5e6f7a8`: Add experience & proficiency to skills table.
-2. `c4d5e6f7a8b9`: Add emergency requirements & incident severity classifications.
-3. `e7f8a9b0c1d2`: Add volunteer operational profiles & travel constraints.
-4. `e8f9a0b1c2d3`: Add volunteer certifications & training programs.
-5. `d5e6f7a8b9c0`: Add emergency assignments lifecycle & timestamps.
-6. `f9a0b1c2d3e4`: Add assignment feedback & trust rating models.
-7. `a0b1c2d3e4f5`: Add community activities & volunteer participation records.
-8. `b1c2d3e4f5a6`: Add in-app notification inbox & broadcast tables.
-9. `c2d3e4f5a6b7`: Add disaster knowledge base documents & search indexing.
-10. `d3e4f5a6b7c8`: Add disaster simulation scenarios, requirements & results.
-11. **`e4f5a6b7c8d9` (Current HEAD)**: Add append-only audit trail logs table with composite query indexing.
+1. `d0d2b217ce59`: Add bio & `is_active` columns to `users`.
+2. `b3c4d5e6f7a8`: Add experience & proficiency to skills table.
+3. `c4d5e6f7a8b9`: Add emergency requirements & incident severity classifications.
+4. `e7f8a9b0c1d2`: Add volunteer operational profiles & travel constraints.
+5. `e8f9a0b1c2d3`: Add volunteer certifications & training programs.
+6. `d5e6f7a8b9c0`: Add emergency assignments lifecycle & timestamps.
+7. `f9a0b1c2d3e4`: Add assignment feedback & trust rating models.
+8. `a0b1c2d3e4f5`: Add community activities & volunteer participation records.
+9. `b1c2d3e4f5a6`: Add in-app notification inbox & broadcast tables.
+10. `c2d3e4f5a6b7`: Add disaster knowledge base documents & search indexing.
+11. `d3e4f5a6b7c8`: Add disaster simulation scenarios, requirements & results.
+12. `e4f5a6b7c8d9`: Add append-only audit trail logs table with composite query indexing.
+13. **`f5a6b7c8d9e0` (Current HEAD)**: Add `password_reset_tokens`, `sync_action_logs`, `emergency_requirements.requires_verification`, and safe in-place taxonomy/proficiency/availability normalization.
 
 ---
 
 ## 6. Security, Privacy & Reliability Guarantees
 
-- **Credential Redaction**: Passwords, hashes, JWTs, refresh tokens, and Authorization headers are automatically sanitized (`[REDACTED]`) before appearing in audit metadata or application logs.
-- **IDOR Protection**: All user queries (notifications, assignments, certifications) enforce ownership boundaries (`user_id == current_user.id`).
-- **Coordinate Privacy**: Exact volunteer residential coordinates are never exposed in public endpoints or unredacted log lines.
-- **Transaction Safety**: All business mutations are committed prior to writing audit log rows. Audit log write failures log errors without rolling back or aborting primary business mutations.
-- **Fail-Safe Exception Handling**: Centralized 500 error interception prevents database table names, SQL errors, or backend stack traces from leaking to client responses.
+- **Credential Redaction**: Passwords, hashes, JWTs, reset tokens, WS tickets, phone numbers, coordinates, and Authorization headers are automatically sanitized (`[REDACTED]`) before appearing in audit metadata or application logs.
+- **IDOR & PII Protection**: User queries enforce ownership boundaries (`user_id == current_user.id`). `nearby-volunteers` is restricted to reporters/admins, and `match-volunteers` redacts unaccepted volunteer email/phone fields for non-admin requesters.
+- **Password Recovery & Rate Limiting**: `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` use single-use SHA-256 hashed tokens (`PasswordResetToken`) protected by per-IP sliding-window rate limits (`HTTP 429`). `ENVIRONMENT=production` fails closed on weak or missing `SECRET_KEY`.
+- **Concurrency & Idempotency**: `POST /api/sync` deduplicates retries persistently via `SyncActionLog (user_id, client_action_id)`, while requirement quota dispatch enforces per-requirement locks (`.with_for_update()` on PostgreSQL + thread lock on SQLite).
 
 ---
 
@@ -372,10 +374,9 @@ gitGraph
 
 | Metric | Status |
 |---|---|
-| **Module Test Suites Passed** | **20 / 20 (100%)** |
-| **Module 20 Dedicated Tests** | **53 / 53 (100%)** |
-| **Live Database Users** | **19** |
-| **Live Database Skills** | **14** |
-| **Live Database Emergencies** | **12** |
-| **Audit Log Call Sites Safety** | **SAFE** (100% committed before audit recording) |
-| **Alembic Head Revision** | **`e4f5a6b7c8d9`** |
+| **Backend `pytest` Suite (Isolated SQLite)** | **12 / 12 PASSED (100%)** ([TEST_REPORT.md](file:///d:/community-skill-bank/TEST_REPORT.md)) |
+| **Frontend Test Runner (`npm test`)** | **16 / 16 PASSED (100%)** (strict throwing `console.assert`) |
+| **Frontend Static Checks** | `oxlint` **0 errors**, `vite build` **PASSED** |
+| **Registered SQLAlchemy Tables** | **19** (verified in `alembic` + `init_db.py`) |
+| **API Operations** | **117 HTTP ops (96 paths) + 1 WS (`/api/ws`)** |
+| **Alembic Head Revision** | **`f5a6b7c8d9e0`** |

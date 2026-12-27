@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.utils.security import get_current_user, get_current_admin, hash_password
+from app.utils.taxonomy import normalize_availability
 from app.database.dependencies import get_db
 from app.models.user import User
 from app.models.volunteer_profile import VolunteerProfile
@@ -56,6 +57,8 @@ def update_my_profile(
     Privileged fields (role, email, is_active, etc.) cannot be modified via this endpoint.
     """
     update_data = user_update.model_dump(exclude_unset=True)
+    if "availability" in update_data:
+        update_data["availability"] = normalize_availability(update_data["availability"])
 
     for field, value in update_data.items():
         setattr(current_user, field, value)
@@ -170,43 +173,36 @@ def get_users(
     "/",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new user account",
+    summary="Create a new user account (admin only)",
 )
 def create_user(
     user: UserCreate,
     db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
 ):
     """
-    Create a new user. Alternative to POST /api/auth/register.
-
-    role defaults to citizen_volunteer if not provided.
+    Create a new user (admin only; public registration uses POST /api/auth/register).
     """
-    existing_user = db.query(User).filter(User.email == user.email).first()
+    normalized_email = user.email.strip().lower()
+    existing_user = db.query(User).filter(User.email == normalized_email).first()
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists",
         )
 
-    # Prevent privilege escalation during public user creation
-    allowed_public_roles = {"citizen_volunteer", "skilled_volunteer", "volunteer"}
+    allowed_roles = {"admin", "citizen_volunteer", "skilled_volunteer", "volunteer"}
     assigned_role = user.role or "citizen_volunteer"
 
-    if assigned_role == "admin":
+    if assigned_role not in allowed_roles:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Admin role cannot be assigned through public registration",
-        )
-
-    if assigned_role not in allowed_public_roles:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid role. Allowed public roles: {', '.join(sorted(allowed_public_roles))}",
+            detail=f"Invalid role. Allowed roles: {', '.join(sorted(allowed_roles))}",
         )
 
     new_user = User(
         full_name=user.full_name,
-        email=user.email,
+        email=normalized_email,
         hashed_password=hash_password(user.password),
         phone=user.phone,
         location=user.location,
@@ -220,4 +216,15 @@ def create_user(
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+
+    from app.services.audit_service import AuditService
+    AuditService.record_event(
+        db=db,
+        action="ADMIN_USER_CREATE",
+        entity_type="user",
+        entity_id=new_user.id,
+        actor_user_id=current_admin.id,
+        outcome="success",
+        metadata={"role": new_user.role},
+    )
     return new_user

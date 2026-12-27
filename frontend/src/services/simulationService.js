@@ -27,6 +27,8 @@ import {
   SIMULATION_DISASTER_TYPES
 } from '../data/devSimulations.js';
 import api from './api.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_simulations';
 
@@ -297,16 +299,20 @@ export const simulationService = {
    * Retrieve all disaster simulation scenarios
    */
   async getSimulations() {
-    if (typeof api !== 'undefined' && api?.getToken?.()) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken) {
       try {
         const liveList = await api.get('/api/simulations');
-        if (Array.isArray(liveList) && liveList.length > 0) {
-          const normalized = liveList.map(normalizeBackendScenario);
-          return normalized;
+        if (Array.isArray(liveList)) {
+          return liveList.map(normalizeBackendScenario);
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn('[simulationService] Live /api/simulations failed, using fallback:', err?.message || err);
       }
+    } else if (!allowFallback) {
+      return [];
     }
 
     const list = getStoredSimulations();
@@ -317,7 +323,9 @@ export const simulationService = {
    * Retrieve specific disaster simulation scenario by ID
    */
   async getSimulation(id) {
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id))) {
       try {
         const s = await api.get(`/api/simulations/${id}`);
         if (s) {
@@ -332,8 +340,11 @@ export const simulationService = {
           return normalizeBackendScenario(s);
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live getSimulation(${id}) failed, falling back:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error(`Simulation scenario unavailable offline: ${id}`);
     }
 
     const list = getStoredSimulations();
@@ -367,7 +378,9 @@ export const simulationService = {
       throw new Error('Demand multiplier must be a valid positive number.');
     }
 
-    if (typeof api !== 'undefined' && api?.getToken?.()) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken) {
       try {
         const payload = {
           name: data.name.trim(),
@@ -391,8 +404,11 @@ export const simulationService = {
           return norm;
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn('[simulationService] Live createSimulation failed, fallback to local store:', err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to create simulation scenarios.');
     }
 
     const list = getStoredSimulations();
@@ -434,7 +450,9 @@ export const simulationService = {
    * Update scenario configuration
    */
   async updateSimulation(id, updates) {
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id))) {
       try {
         const payload = {};
         if (updates.name) payload.name = updates.name.trim();
@@ -448,8 +466,11 @@ export const simulationService = {
           return normalizeBackendScenario(updated);
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live updateSimulation(${id}) failed, falling back:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to update simulation scenarios.');
     }
 
     const list = getStoredSimulations();
@@ -513,7 +534,9 @@ export const simulationService = {
       throw new Error('Minimum volunteers must be a positive number.');
     }
 
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id))) {
       try {
         const payload = {
           skill_category: requirement.category || requirement.skill || 'General',
@@ -534,8 +557,11 @@ export const simulationService = {
           };
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live addRequirement(${id}) failed, falling back:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to modify simulation requirements.');
     }
 
     const list = getStoredSimulations();
@@ -598,12 +624,18 @@ export const simulationService = {
    * Delete a requirement from a simulation scenario
    */
   async deleteRequirement(id, reqId) {
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id)) && !isNaN(Number(reqId))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id)) && !isNaN(Number(reqId))) {
       try {
         await api.delete(`/api/simulations/${id}/requirements/${reqId}`);
+        return { success: true, reqId };
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live deleteRequirement failed:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to delete simulation requirements.');
     }
 
     const list = getStoredSimulations();
@@ -629,7 +661,9 @@ export const simulationService = {
    * Calculates metrics, updates state from Running -> Completed (or Failed), produces results and timeline.
    */
   async runSimulation(id) {
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id))) {
       try {
         await api.post(`/api/simulations/${id}/run`, {});
         const res = await api.get(`/api/simulations/${id}/results`);
@@ -639,8 +673,11 @@ export const simulationService = {
         scenario.timeline = scenario.results?.timeline || [];
         return scenario;
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live runSimulation(${id}) failed, falling back:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to run simulation scenarios.');
     }
 
     const list = getStoredSimulations();
@@ -677,15 +714,20 @@ export const simulationService = {
    * Get simulation results by scenario ID
    */
   async getSimulationResults(id) {
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id))) {
       try {
         const res = await api.get(`/api/simulations/${id}/results`);
         if (res) {
           return normalizeBackendResults(res);
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live getSimulationResults(${id}) failed:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to fetch simulation results.');
     }
 
     const sim = await this.getSimulation(id);
@@ -699,7 +741,9 @@ export const simulationService = {
    * Get simulation timeline progression by scenario ID
    */
   async getSimulationTimeline(id) {
-    if (typeof api !== 'undefined' && api?.getToken?.() && !isNaN(Number(id))) {
+    const hasToken = Boolean(typeof api !== 'undefined' && api?.getToken?.());
+    const allowFallback = shouldAllowMockFallback({ hasToken, isOnline: connectivityService.isOnline() });
+    if (hasToken && !isNaN(Number(id))) {
       try {
         const tl = await api.get(`/api/simulations/${id}/timeline`);
         if (tl && Array.isArray(tl.timeline)) {
@@ -713,8 +757,11 @@ export const simulationService = {
           }));
         }
       } catch (err) {
+        if (!allowFallback) throw err;
         console.warn(`[simulationService] Live getSimulationTimeline(${id}) failed:`, err?.message || err);
       }
+    } else if (!allowFallback) {
+      throw new Error('Authentication required to fetch simulation timeline.');
     }
 
     const sim = await this.getSimulation(id);

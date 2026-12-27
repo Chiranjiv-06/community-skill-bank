@@ -21,7 +21,20 @@ export const DonutChart = ({
   const radius = 38;
   const circumference = 2 * Math.PI * radius; // ~238.76
 
-  let accumulatedPercent = 0;
+  const arcs = validData.reduce((acc, item, idx) => {
+    const val = Number(item.count || item.value || 0);
+    const segmentPercent = val / total;
+    const prevCumulative = acc.length > 0 ? acc[acc.length - 1].nextCumulative : 0;
+    acc.push({
+      item,
+      idx,
+      strokeDasharray: `${segmentPercent * circumference} ${circumference}`,
+      strokeDashoffset: -prevCumulative * circumference,
+      nextCumulative: prevCumulative + segmentPercent,
+      color: item.color || `hsl(${(idx * 65) % 360}, 85%, 55%)`
+    });
+    return acc;
+  }, []);
 
   return (
     <div className={`chart-card ${className}`.trim()}>
@@ -57,16 +70,7 @@ export const DonutChart = ({
                 />
 
                 {/* Colored Arcs */}
-                {validData.map((item, idx) => {
-                  const val = Number(item.count || item.value || 0);
-                  const segmentPercent = val / total;
-                  const strokeDasharray = `${segmentPercent * circumference} ${circumference}`;
-                  const strokeDashoffset = -accumulatedPercent * circumference;
-                  accumulatedPercent += segmentPercent;
-
-                  const color = item.color || `hsl(${(idx * 65) % 360}, 85%, 55%)`;
-
-                  return (
+                {arcs.map(({ item, idx, strokeDasharray, strokeDashoffset, color }) => (
                     <circle
                       key={item.name || item.status || idx}
                       cx="50"
@@ -79,8 +83,7 @@ export const DonutChart = ({
                       strokeDashoffset={strokeDashoffset}
                       strokeLinecap="round"
                     />
-                  );
-                })}
+                ))}
               </svg>
 
               {/* Center Metrics Label */}

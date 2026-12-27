@@ -24,7 +24,8 @@ export const RequirementFormModal = ({
     category: SKILL_CATEGORIES[0],
     minProficiency: 'Intermediate',
     minVolunteers: '4',
-    urgency: 'high'
+    urgency: 'high',
+    requiresVerification: false
   });
 
   const [errors, setErrors] = useState({});
@@ -36,7 +37,8 @@ export const RequirementFormModal = ({
         category: requirement.category || SKILL_CATEGORIES[0],
         minProficiency: requirement.minProficiency || 'Intermediate',
         minVolunteers: String(requirement.minVolunteers || '4'),
-        urgency: requirement.urgency || 'high'
+        urgency: requirement.urgency || 'high',
+        requiresVerification: Boolean(requirement.requiresVerification)
       });
     } else {
       setFormData({
@@ -44,7 +46,8 @@ export const RequirementFormModal = ({
         category: SKILL_CATEGORIES[0],
         minProficiency: 'Intermediate',
         minVolunteers: '4',
-        urgency: 'high'
+        urgency: 'high',
+        requiresVerification: false
       });
     }
     setErrors({});
@@ -205,6 +208,26 @@ export const RequirementFormModal = ({
             helperText="Dispatch surge urgency"
           />
         </div>
+
+        {/* Credential Verification Requirement */}
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: 'var(--font-sm)',
+            color: 'var(--text-primary)',
+            marginTop: 'var(--space-2)',
+            cursor: 'pointer'
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={Boolean(formData.requiresVerification)}
+            onChange={(e) => handleChange('requiresVerification', e.target.checked)}
+          />
+          <span>Require verified, non-expired credentials for this role</span>
+        </label>
       </form>
     </Modal>
   );

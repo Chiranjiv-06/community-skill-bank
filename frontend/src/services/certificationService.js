@@ -20,6 +20,7 @@ import {
 import { realtimeService } from './realtimeService.js';
 import { connectivityService } from './connectivityService.js';
 import { offlineSyncService } from './offlineSyncService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_certifications';
 
@@ -153,8 +154,13 @@ export const certificationService = {
         list.sort((a, b) => new Date(b.createdTime || 0) - new Date(a.createdTime || 0));
         return list;
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[certificationService] Backend fetch failed, falling back to local store:', err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     // Local / Offline / Test fallback
@@ -209,8 +215,13 @@ export const certificationService = {
         const raw = await api.get(`/api/certifications/${id}`);
         return normalizeCertification(raw);
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[certificationService] Failed to get certification by ID:', err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return null;
     }
 
     const list = getStoredCertifications();

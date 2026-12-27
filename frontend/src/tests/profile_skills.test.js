@@ -45,7 +45,7 @@ async function runStage4Tests() {
   console.assert(profile.fullName === 'Alex Rivera', 'TEST 1 Failed: Profile name mismatch');
   console.assert(profile.phone === '+1 (555) 234-8901', 'TEST 1 Failed: Phone mismatch');
   console.assert(profile.location === 'District 4 - Metro Sector', 'TEST 1 Failed: Location mismatch');
-  console.assert(profile.availability.includes('Available'), 'TEST 1 Failed: Availability mismatch');
+  console.assert(profile.availability.toLowerCase().includes('available'), 'TEST 1 Failed: Availability mismatch');
   console.assert(profile.emergencyContact?.name === 'Elena Rivera', 'TEST 1 Failed: Emergency contact mismatch');
   console.assert(profile.transportation.includes('Vehicle'), 'TEST 1 Failed: Transportation mismatch');
   console.assert(typeof profile.maxTravelDistance === 'number', 'TEST 1 Failed: Travel distance mismatch');

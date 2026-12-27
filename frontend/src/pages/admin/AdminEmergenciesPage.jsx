@@ -7,7 +7,6 @@ import {
   Filter,
   AlertCircle,
   CheckCircle,
-  FileSpreadsheet,
   Info
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
@@ -185,24 +184,14 @@ export const AdminEmergenciesPage = () => {
         subtitle="Declare, monitor, categorize, and transition disaster events across municipal and regional sectors."
         icon={<Flame size={24} color="var(--color-critical)" />}
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => navigate('/admin/emergencies/requirements')}
-              icon={<FileSpreadsheet size={16} />}
-            >
-              Requirements Bank
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handleOpenCreateModal}
-              icon={<Plus size={16} />}
-            >
-              Declare Emergency
-            </Button>
-          </div>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleOpenCreateModal}
+            icon={<Plus size={16} />}
+          >
+            Declare Emergency
+          </Button>
         }
       />
 

@@ -1,0 +1,16 @@
+{
+  "executed_at_utc": "2026-12-27T16:45:47.116113+00:00",
+  "database": "PostgreSQL community_skill_bank_e2e",
+  "initial_connect_ms": 57.12,
+  "live_push_delivery_ms": 118.02,
+  "ticket_replay_rejected": true,
+  "offline_alerts_sent": 2,
+  "reconnect_ms": 18.94,
+  "recovered_missed_titles": [
+    "Missed Offline Alert 2",
+    "Missed Offline Alert 1"
+  ],
+  "recovered_count": 2,
+  "unread_count_after_reconnect": 3,
+  "passed": true
+}

@@ -3,15 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
   Clock,
-  Flame,
   MapPin,
   Calendar,
-  FileText,
-  Navigation,
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle,
-  Activity
+  ArrowRight
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import Card from '../../components/common/Card';

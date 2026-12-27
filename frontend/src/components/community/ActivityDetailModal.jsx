@@ -305,7 +305,7 @@ export const ActivityDetailModal = ({
                 <Button
                   variant="outline"
                   onClick={() => {
-                    onLeave && onLeave(activity);
+                    if (onLeave) onLeave(activity);
                     onClose();
                   }}
                   style={{ color: 'var(--color-critical)' }}
@@ -324,7 +324,7 @@ export const ActivityDetailModal = ({
                 <Button
                   variant="primary"
                   onClick={() => {
-                    onJoin && onJoin(activity);
+                    if (onJoin) onJoin(activity);
                     onClose();
                   }}
                 >

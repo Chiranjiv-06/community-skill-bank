@@ -18,7 +18,7 @@ export const ActivityFormModal = ({
 }) => {
   const isEditing = Boolean(activity);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     title: '',
     category: ACTIVITY_CATEGORIES[0],
     description: '',
@@ -33,7 +33,7 @@ export const ActivityFormModal = ({
     organizerContact: 'community@skillbank.org | (555) 019-2831',
     requiredSkills: 'General Assistance, Physical Labor',
     recommendedGear: 'Work gloves, closed-toe footwear, weather-appropriate outdoor attire.'
-  });
+  }));
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);

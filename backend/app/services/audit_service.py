@@ -13,7 +13,7 @@ from typing import Optional, Dict, Any, List
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.audit_log import AuditLog
-from app.utils.observability import get_request_id, sanitize_log_data, metrics_collector
+from app.utils.observability import get_request_id, get_client_ip, sanitize_log_data, metrics_collector
 from app.schemas.schemas import AuditLogOut, AuditLogsListOut
 
 logger = logging.getLogger("app.audit")
@@ -39,6 +39,7 @@ class AuditService:
         Safely strips any sensitive credentials or tokens from metadata.
         """
         eff_request_id = request_id or get_request_id()
+        eff_ip = ip_address or get_client_ip()
         sanitized_meta = sanitize_log_data(metadata) if metadata else None
 
         audit_entry = AuditLog(
@@ -48,7 +49,7 @@ class AuditService:
             entity_id=entity_id,
             outcome=outcome.lower(),
             request_id=eff_request_id,
-            ip_address=ip_address,
+            ip_address=eff_ip,
             metadata_json=sanitized_meta,
         )
 
