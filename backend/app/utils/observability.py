@@ -17,13 +17,19 @@ from typing import Dict, Any, Optional
 
 from app.services.realtime_service import realtime_manager
 
-# Context variable for request correlation ID
+# Context variables for request correlation ID and client IP
 request_id_ctx: ContextVar[Optional[str]] = ContextVar("request_id_ctx", default=None)
+client_ip_ctx: ContextVar[Optional[str]] = ContextVar("client_ip_ctx", default=None)
 
 SENSITIVE_KEYS = {
     "password",
+    "new_password",
+    "current_password",
     "hashed_password",
     "token",
+    "raw_token",
+    "reset_token",
+    "ticket",
     "access_token",
     "refresh_token",
     "authorization",
@@ -33,6 +39,9 @@ SENSITIVE_KEYS = {
     "credentials",
     "cookie",
     "cookies",
+    "phone",
+    "latitude",
+    "longitude",
 }
 
 
@@ -45,6 +54,16 @@ def get_request_id() -> str:
 def set_request_id(req_id: str) -> None:
     """Set the request ID in the current async execution context."""
     request_id_ctx.set(req_id)
+
+
+def get_client_ip() -> Optional[str]:
+    """Return the current context client IP address if set."""
+    return client_ip_ctx.get()
+
+
+def set_client_ip(ip: Optional[str]) -> None:
+    """Set the client IP address in the current async execution context."""
+    client_ip_ctx.set(ip)
 
 
 def sanitize_log_data(data: Any) -> Any:

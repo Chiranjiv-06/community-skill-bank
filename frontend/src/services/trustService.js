@@ -12,6 +12,8 @@
 
 import { api } from './api.js';
 import { INITIAL_DEV_TRUST_PROFILES } from '../data/devTrust.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_trust_profiles';
 
@@ -69,10 +71,10 @@ export const trustService = {
           volunteerEmail: typeof volunteerIdOrEmail === 'string' && volunteerIdOrEmail.includes('@') ? volunteerIdOrEmail : 'volunteer@skillbank.org',
           passportId: `CSB-PASS-${summaryData.volunteer_id}`,
           trustTier: summaryData.reliability_tier || 'Tier 1 - Registered Volunteer Responder',
-          trustScore: summaryData.average_rating ? Math.round(summaryData.average_rating * 20) : 80,
+          trustScore: summaryData.average_rating ? Math.round(summaryData.average_rating * 20) : null,
           verificationStatus: summaryData.active_verified_certifications > 0 ? 'Fully Verified' : 'Partially Verified',
           identityVerified: true,
-          backgroundCheckStatus: 'Verified',
+          backgroundCheckStatus: summaryData.active_verified_certifications > 0 ? 'Credential Verified' : 'Not on file',
           backgroundCheckDate: null,
           lastAuditDate: new Date().toISOString(),
           verifiedCertificationsCount: summaryData.active_verified_certifications || 0,
@@ -113,7 +115,14 @@ export const trustService = {
         };
       }
     } catch (err) {
+      if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+        throw err;
+      }
       console.warn('[trustService] Backend trust summary unavailable, using fallback:', err.message);
+    }
+
+    if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      throw new Error('Trust profile telemetry is currently unavailable.');
     }
 
     // 2. Fallback to stored profiles

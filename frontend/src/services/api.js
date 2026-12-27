@@ -3,7 +3,10 @@
  * Communicates with FastAPI backend with REST / JWT authentication.
  */
 
-const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:8000';
+const API_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
+  (typeof process !== 'undefined' && process.env?.VITE_API_BASE_URL) ||
+  'http://localhost:8000';
 
 class ApiClient {
   constructor(baseUrl) {

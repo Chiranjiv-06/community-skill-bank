@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldAlert,
@@ -9,9 +9,7 @@ import {
   Cpu,
   ArrowRight,
   Plus,
-  Radio,
   Clock,
-  AlertCircle,
   Activity,
   CheckCircle2,
   FileCheck2,
@@ -24,16 +22,85 @@ import Badge from '../../components/common/Badge';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 import SectionHeader from '../../components/common/SectionHeader';
-import { MOCK_STATISTICS, MOCK_EMERGENCIES, MOCK_NOTIFICATIONS } from '../../data/mockData';
+import { analyticsService } from '../../services/analyticsService';
+import { emergencyService } from '../../services/emergencyService';
+import { certificationService } from '../../services/certificationService';
+import { auditService } from '../../services/auditService';
 
 export const AdminDashboard = () => {
+  const [dashboard, setDashboard] = useState(null);
+  const [emergencies, setEmergencies] = useState([]);
+  const [pendingCerts, setPendingCerts] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadCommandCenter = async () => {
+      try {
+        const [dashRes, emgRes, certRes, auditRes] = await Promise.allSettled([
+          analyticsService.getFullDashboardData(),
+          emergencyService.getEmergencies(),
+          certificationService.getCertifications({ verificationStatus: 'pending' }),
+          auditService.getAuditLogs()
+        ]);
+
+        if (!active) return;
+
+        if (dashRes.status === 'fulfilled' && dashRes.value) {
+          setDashboard(dashRes.value);
+        } else {
+          setLoadError('Live telemetry unavailable');
+        }
+
+        if (emgRes.status === 'fulfilled' && Array.isArray(emgRes.value)) {
+          const openList = emgRes.value.filter(
+            (e) => e.status !== 'resolved' && e.status !== 'cancelled'
+          );
+          setEmergencies(openList);
+        }
+
+        if (certRes.status === 'fulfilled' && Array.isArray(certRes.value)) {
+          setPendingCerts(
+            certRes.value.filter((c) => c.verificationStatus === 'pending')
+          );
+        }
+
+        if (auditRes.status === 'fulfilled' && Array.isArray(auditRes.value)) {
+          setAuditLogs(auditRes.value.slice(0, 4));
+        }
+      } catch (err) {
+        if (active) setLoadError(err?.message || 'Unable to load command center data');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadCommandCenter();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const kpis = dashboard?.kpis;
+  const severityList = dashboard?.emergencies?.bySeverity || [];
+  const critCount = severityList.find((s) => s.name === 'Critical')?.count ?? 0;
+  const highCount = severityList.find((s) => s.name === 'High')?.count ?? 0;
+  const modCount = severityList.find((s) => s.name === 'Medium')?.count ?? 0;
+  const avgMinutes = dashboard?.response?.avgResponseMinutes;
+
   return (
     <div>
       {/* Page Header */}
       <PageHeader
         title="Incident Command Center"
         subtitle="Disaster & Emergency Resource Orchestration System"
-        badge={<Badge variant="critical">Emergency Operations Active</Badge>}
+        badge={
+          <Badge variant={emergencies.length > 0 ? 'critical' : 'neutral'}>
+            {emergencies.length > 0 ? `${emergencies.length} Active Incidents` : 'Operations Console Ready'}
+          </Badge>
+        }
         actions={
           <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <Link to="/admin/simulations">
@@ -50,6 +117,12 @@ export const AdminDashboard = () => {
         }
       />
 
+      {loadError && !dashboard && (
+        <div style={{ marginBottom: 'var(--space-4)', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+          {loadError}. Displaying available live records only.
+        </div>
+      )}
+
       {/* 1. SUMMARY CARDS AREA */}
       <div
         style={{
@@ -61,30 +134,30 @@ export const AdminDashboard = () => {
       >
         <SummaryCard
           title="Active Emergencies"
-          value={MOCK_STATISTICS.activeEmergencies}
-          subtitle="1 Critical · 1 High · 1 Moderate"
+          value={loading ? '...' : String(kpis?.activeEmergencies ?? emergencies.length)}
+          subtitle={`${critCount} Critical · ${highCount} High · ${modCount} Medium`}
           icon={<Flame size={20} color="var(--color-critical)" />}
-          badge={<Badge variant="critical">Critical</Badge>}
+          badge={critCount > 0 ? <Badge variant="critical">Critical</Badge> : null}
         />
         <SummaryCard
-          title="Field Deployments"
-          value={MOCK_STATISTICS.activeDeployments}
-          subtitle="Volunteers currently on-scene"
+          title="Available Volunteers"
+          value={loading ? '...' : String(kpis?.availableVolunteers ?? '—')}
+          subtitle={`Out of ${kpis?.registeredVolunteers ?? 0} registered responders`}
           icon={<Users2 size={20} />}
-          badge={<Badge variant="success">Dispatched</Badge>}
+          badge={<Badge variant="success">Live</Badge>}
         />
         <SummaryCard
-          title="Avg. Match Latency"
-          value={`${MOCK_STATISTICS.averageResponseMinutes}m`}
-          subtitle="Target threshold: <15 min"
+          title="Avg. Response Time"
+          value={loading ? '...' : (avgMinutes != null ? `${avgMinutes}m` : 'N/A')}
+          subtitle="Measured from live assignments"
           icon={<Clock size={20} />}
         />
         <SummaryCard
-          title="Readiness Index"
-          value={MOCK_STATISTICS.readinessRate}
-          subtitle="Calculated over 86 skill types"
+          title="Acceptance Rate"
+          value={loading ? '...' : (kpis?.responseRate != null ? `${kpis.responseRate}%` : 'N/A')}
+          subtitle={`${kpis?.verifiedSkills ?? 0} indexed skill entries`}
           icon={<Activity size={20} />}
-          badge={<Badge variant="primary">Optimal</Badge>}
+          badge={<Badge variant="primary">Telemetry</Badge>}
         />
       </div>
 
@@ -114,84 +187,81 @@ export const AdminDashboard = () => {
             />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              {MOCK_EMERGENCIES.map((emg) => (
-                <div
-                  key={emg.id}
-                  style={{
-                    padding: 'var(--space-4)',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--bg-surface-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 'var(--space-3)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <StatusBadge status={emg.severity} pulse={emg.severity === 'critical'} />
-                      <span style={{ fontWeight: 700, fontSize: 'var(--font-base)' }}>{emg.title}</span>
-                    </div>
-                    <span style={{ fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
-                      Incident ID: <strong>{emg.id}</strong>
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: 'var(--font-xs)', color: 'var(--text-secondary)' }}>
-                    Sector Location: <strong>{emg.location}</strong>
-                  </div>
-
-                  {/* Quota Progress */}
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-xs)', marginBottom: '4px' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>Skill Quota Fulfillment:</span>
-                      <span style={{ fontWeight: 600 }}>
-                        {emg.volunteersDeployed} / {emg.volunteersNeeded} Responders
-                      </span>
-                    </div>
+              {loading ? (
+                <div style={{ padding: 'var(--space-4)', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+                  Loading live emergency incidents...
+                </div>
+              ) : emergencies.length === 0 ? (
+                <div style={{ padding: 'var(--space-4)', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+                  No active or open emergencies currently reported.
+                </div>
+              ) : (
+                emergencies.slice(0, 5).map((emg) => {
+                  const reqSkills = Array.isArray(emg.requirements)
+                    ? emg.requirements.map((r) => r.skill).filter(Boolean)
+                    : [];
+                  const targetCount = Number(emg.requiredVolunteers) || 1;
+                  return (
                     <div
+                      key={emg.id}
                       style={{
-                        width: '100%',
-                        height: '6px',
-                        borderRadius: 'var(--radius-full)',
-                        background: 'var(--bg-surface)',
-                        overflow: 'hidden'
+                        padding: 'var(--space-4)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--bg-surface-elevated)',
+                        border: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 'var(--space-3)'
                       }}
                     >
-                      <div
-                        style={{
-                          width: `${(emg.volunteersDeployed / emg.volunteersNeeded) * 100}%`,
-                          height: '100%',
-                          background: emg.severity === 'critical' ? 'var(--color-critical)' : 'var(--color-primary)',
-                          borderRadius: 'var(--radius-full)'
-                        }}
-                      />
-                    </div>
-                  </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <StatusBadge status={emg.severity} pulse={emg.severity === 'critical'} />
+                          <span style={{ fontWeight: 700, fontSize: 'var(--font-base)' }}>{emg.title}</span>
+                        </div>
+                        <span style={{ fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+                          Incident ID: <strong>{emg.id}</strong>
+                        </span>
+                      </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-1)' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      {emg.requiredSkills.map((sk) => (
-                        <Badge key={sk} variant="neutral" style={{ fontSize: '10px' }}>
-                          {sk}
-                        </Badge>
-                      ))}
+                      <div style={{ fontSize: 'var(--font-xs)', color: 'var(--text-secondary)' }}>
+                        Sector Location: <strong>{emg.location || 'Not specified'}</strong> · Status: <strong>{emg.status}</strong>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-xs)' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Required Headcount:</span>
+                        <span style={{ fontWeight: 600 }}>{targetCount} Responders</span>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-1)', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          {reqSkills.length > 0 ? reqSkills.map((sk) => (
+                            <Badge key={sk} variant="neutral" style={{ fontSize: '10px' }}>
+                              {sk}
+                            </Badge>
+                          )) : (
+                            <Badge variant="neutral" style={{ fontSize: '10px' }}>
+                              {emg.category || 'General Emergency'}
+                            </Badge>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <Link to={`/admin/emergencies/${emg.id}?tab=map`}>
+                            <Button variant="outline" size="sm" icon={<Map size={14} />}>
+                              Tactical Map
+                            </Button>
+                          </Link>
+                          <Link to="/admin/matching">
+                            <Button variant="outline" size="sm" icon={<GitMerge size={14} />}>
+                              Dispatch Engine
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <Link to={`/admin/emergencies/${emg.id}?tab=map`}>
-                        <Button variant="outline" size="sm" icon={<Map size={14} />}>
-                          Tactical Map
-                        </Button>
-                      </Link>
-                      <Link to="/admin/matching">
-                        <Button variant="outline" size="sm" icon={<GitMerge size={14} />}>
-                          Dispatch Engine
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                })
+              )}
             </div>
           </Card>
 
@@ -210,27 +280,23 @@ export const AdminDashboard = () => {
             />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--font-xs)', padding: 'var(--space-2) 0' }}>
-                <CheckCircle2 size={16} color="var(--color-success)" />
-                <span style={{ color: 'var(--text-primary)', flex: 1 }}>
-                  Verification Queue: 4 new FEMA credentials approved for District 2 responders.
-                </span>
-                <span style={{ color: 'var(--text-muted)' }}>12m ago</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--font-xs)', padding: 'var(--space-2) 0' }}>
-                <Flame size={16} color="var(--color-critical)" />
-                <span style={{ color: 'var(--text-primary)', flex: 1 }}>
-                  Flash Flood Evacuation incident escalated to Critical Severity by Central Dispatch.
-                </span>
-                <span style={{ color: 'var(--text-muted)' }}>42m ago</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--font-xs)', padding: 'var(--space-2) 0' }}>
-                <Cpu size={16} color="var(--color-primary)" />
-                <span style={{ color: 'var(--text-primary)', flex: 1 }}>
-                  Scheduled Seismic Stress Drill simulation completed with 84.5% projected readiness.
-                </span>
-                <span style={{ color: 'var(--text-muted)' }}>2h ago</span>
-              </div>
+              {auditLogs.length === 0 ? (
+                <div style={{ fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+                  No recent audit events recorded.
+                </div>
+              ) : (
+                auditLogs.map((log) => (
+                  <div key={log.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--font-xs)', padding: 'var(--space-2) 0' }}>
+                    <CheckCircle2 size={16} color={log.status === 'Success' ? 'var(--color-success)' : 'var(--color-critical)'} />
+                    <span style={{ color: 'var(--text-primary)', flex: 1 }}>
+                      <strong>{log.action}</strong> on {log.entity} ({log.entityId}) by {log.actor}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      {log.timestamp ? new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </Card>
         </div>
@@ -244,7 +310,9 @@ export const AdminDashboard = () => {
               icon={<FileCheck2 size={18} />}
               action={
                 <Link to="/admin/verification-queue">
-                  <Badge variant="warning">4 Pending</Badge>
+                  <Badge variant={pendingCerts.length > 0 ? 'warning' : 'neutral'}>
+                    {pendingCerts.length} Pending
+                  </Badge>
                 </Link>
               }
             />
@@ -253,14 +321,20 @@ export const AdminDashboard = () => {
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
-              <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)' }}>
-                <div style={{ fontWeight: 600, fontSize: 'var(--font-xs)' }}>Dr. Marcus Webb</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ACLS Healthcare Provider · Submitted today</div>
-              </div>
-              <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)' }}>
-                <div style={{ fontWeight: 600, fontSize: 'var(--font-xs)' }}>Elena Rostova</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Heavy Equipment Class-A · Submitted 1d ago</div>
-              </div>
+              {pendingCerts.length === 0 ? (
+                <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+                  No pending credential verifications.
+                </div>
+              ) : (
+                pendingCerts.slice(0, 3).map((cert) => (
+                  <div key={cert.id} style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)' }}>
+                    <div style={{ fontWeight: 600, fontSize: 'var(--font-xs)' }}>{cert.volunteerName || 'Volunteer'}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      {cert.name} · {cert.issuingOrg || 'Issuing Org Unspecified'}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
             <Link to="/admin/verification-queue">

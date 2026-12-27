@@ -27,6 +27,8 @@
 
 import { RAW_DEV_ANALYTICS, TIME_PERIODS } from '../data/devAnalytics.js';
 import api from './api.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const STORAGE_KEY = 'csb_dev_analytics';
 
@@ -52,21 +54,20 @@ const getStoredAnalytics = () => {
 /**
  * Normalize backend master dashboard payload to match UI chart models
  */
-const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
+const normalizeBackendDashboard = (backendData, filters = {}) => {
   const b = backendData || {};
-  const fallback = rawFallback || RAW_DEV_ANALYTICS;
 
-  // 1. Executive KPIs
-  const totalEmergencies = b.emergencies?.total_emergencies ?? fallback.kpis.totalEmergencies;
+  // 1. Executive KPIs (strictly derived from live backend telemetry)
+  const totalEmergencies = b.emergencies?.total_emergencies ?? 0;
   const activeEmergencies = (b.emergencies?.by_status?.open || 0) + (b.emergencies?.by_status?.in_progress || 0);
-  const registeredVolunteers = b.volunteers?.total_users ?? fallback.kpis.registeredVolunteers;
-  const availableVolunteers = b.volunteers?.volunteers_with_coordinates || b.volunteers?.active_users || fallback.kpis.availableVolunteers;
-  const completedAssignments = b.response?.by_status?.completed ?? fallback.kpis.completedAssignments;
-  const responseRate = b.response?.acceptance_rate ? Math.round(b.response.acceptance_rate * 1000) / 10 : fallback.kpis.responseRate;
-  const communityParticipation = b.community?.total_participations 
-    ? Math.round(((b.community.total_attended_or_completed || 1) / b.community.total_participations) * 1000) / 10 
-    : fallback.kpis.communityParticipation;
-  const verifiedSkills = b.skills?.total_skills ?? fallback.kpis.verifiedSkills;
+  const registeredVolunteers = b.volunteers?.total_users ?? 0;
+  const availableVolunteers = b.volunteers?.volunteers_with_coordinates ?? b.volunteers?.active_users ?? 0;
+  const completedAssignments = b.response?.by_status?.completed ?? 0;
+  const responseRate = b.response?.acceptance_rate != null ? Math.round(b.response.acceptance_rate * 1000) / 10 : null;
+  const communityParticipation = b.community?.total_participations
+    ? Math.round(((b.community.total_attended_or_completed || 0) / b.community.total_participations) * 1000) / 10
+    : null;
+  const verifiedSkills = b.skills?.verified_skills ?? b.skills?.total_skills ?? 0;
 
   let kpis = {
     totalEmergencies,
@@ -109,15 +110,12 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
       count: cnt,
       icon: icons[cat.toLowerCase()] || '⚠️'
     }));
-  } else {
-    byDisasterType = fallback.emergencies.byDisasterType;
   }
 
-  const period = filters.timePeriod || TIME_PERIODS.DAYS_7;
-  const trend = fallback.emergencies.trends[period] || fallback.emergencies.trends['7d'];
+  const trend = Array.isArray(b.emergencies?.trend) ? b.emergencies.trend : [];
 
   // 3. Volunteer Metrics
-  let byRole = fallback.volunteers.byRole;
+  let byRole = [];
   if (b.volunteers?.by_role) {
     const roleColors = { admin: '#ef4444', skilled_volunteer: '#3b82f6', citizen_volunteer: '#10b981', volunteer: '#8b5cf6' };
     const roleLabels = { admin: 'System Administrators', skilled_volunteer: 'Specialized Responders', citizen_volunteer: 'Citizen Volunteers', volunteer: 'General Volunteers' };
@@ -128,12 +126,14 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
     }));
   }
 
-  const byAvailability = fallback.volunteers.byAvailability;
-  const verificationStatus = fallback.volunteers.verificationStatus;
-  const onboardingTrend = fallback.volunteers.onboardingTrend[period] || fallback.volunteers.onboardingTrend['7d'];
+  const byAvailability = b.volunteers?.by_availability
+    ? Object.entries(b.volunteers.by_availability).map(([k, v]) => ({ name: k, count: v }))
+    : [];
+  const verificationStatus = [];
+  const onboardingTrend = [];
 
   // 4. Skill Metrics
-  let byCategory = fallback.skills.byCategory;
+  let byCategory = [];
   if (b.skills?.by_category && Object.keys(b.skills.by_category).length > 0) {
     byCategory = Object.entries(b.skills.by_category).map(([c, cnt]) => ({
       category: c,
@@ -141,7 +141,7 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
     }));
   }
 
-  let byProficiency = fallback.skills.byProficiency;
+  let byProficiency = [];
   if (b.skills?.by_proficiency && Object.keys(b.skills.by_proficiency).length > 0) {
     const profColors = { beginner: '#94a3b8', intermediate: '#38bdf8', advanced: '#3b82f6', expert: '#8b5cf6' };
     byProficiency = Object.entries(b.skills.by_proficiency).map(([p, cnt]) => ({
@@ -151,10 +151,10 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
     }));
   }
 
-  const highDemandSkills = fallback.skills.highDemandSkills;
+  const highDemandSkills = Array.isArray(b.skills?.high_demand) ? b.skills.high_demand : [];
 
   // 5. Response Performance
-  let assignmentBreakdown = fallback.response.assignmentBreakdown;
+  let assignmentBreakdown = [];
   if (b.response?.by_status) {
     const statColors = { completed: '#10b981', in_progress: '#3b82f6', pending: '#f59e0b', assigned: '#8b5cf6', rejected: '#ef4444', cancelled: '#64748b' };
     assignmentBreakdown = Object.entries(b.response.by_status).map(([s, cnt]) => ({
@@ -164,12 +164,12 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
     }));
   }
 
-  const completionRate = b.response?.completion_rate ? Math.round(b.response.completion_rate * 1000) / 10 : fallback.response.completionRate;
-  const avgResponseMinutes = fallback.response.avgResponseMinutes;
-  const responseTrend = fallback.response.responseTrends[period] || fallback.response.responseTrends['7d'];
+  const completionRate = b.response?.completion_rate != null ? Math.round(b.response.completion_rate * 1000) / 10 : null;
+  const avgResponseMinutes = b.response?.average_response_minutes ?? null;
+  const responseTrend = [];
 
   // 6. Community Analytics
-  let communityByStatus = fallback.community.byStatus;
+  let communityByStatus = [];
   if (b.community?.by_status && Object.keys(b.community.by_status).length > 0) {
     const commColors = { completed: '#10b981', in_progress: '#3b82f6', scheduled: '#f59e0b', cancelled: '#64748b' };
     communityByStatus = Object.entries(b.community.by_status).map(([s, cnt]) => ({
@@ -179,29 +179,29 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
     }));
   }
 
-  const totalRsvps = b.community?.total_participations ?? fallback.community.totalRsvps;
-  const attendanceRate = b.community?.total_participations 
-    ? Math.round(((b.community.total_attended_or_completed || 0) / b.community.total_participations) * 1000) / 10 
-    : fallback.community.attendanceRate;
+  const totalRsvps = b.community?.total_participations ?? 0;
+  const attendanceRate = b.community?.total_participations
+    ? Math.round(((b.community.total_attended_or_completed || 0) / b.community.total_participations) * 1000) / 10
+    : null;
 
   // 7. Training Analytics
-  const trainingVerification = fallback.training.verificationStatus;
-  const trustTiers = fallback.training.trustTiers;
-  const trainingCompletionRate = fallback.training.completionRate;
+  const trainingVerification = [];
+  const trustTiers = [];
+  const trainingCompletionRate = b.training?.completion_rate ?? null;
 
   // 8. Notification Analytics
-  let notifByCategory = fallback.notifications.byCategory;
+  let notifByCategory = [];
   if (b.notifications?.by_type && Object.keys(b.notifications.by_type).length > 0) {
     notifByCategory = Object.entries(b.notifications.by_type).map(([t, cnt]) => ({
       category: t.charAt(0).toUpperCase() + t.slice(1).replace('_', ' '),
       count: cnt
     }));
   }
-  const readRatio = b.notifications?.read_rate ? Math.round(b.notifications.read_rate * 1000) / 10 : fallback.notifications.readRatio;
-  const notifByPriority = fallback.notifications.byPriority;
+  const readRatio = b.notifications?.read_rate != null ? Math.round(b.notifications.read_rate * 1000) / 10 : null;
+  const notifByPriority = [];
 
   // 9. Geographic Telemetry
-  let wards = fallback.geographic.wards;
+  let wards = [];
   if (b.geographic?.emergencies_by_location && Object.keys(b.geographic.emergencies_by_location).length > 0) {
     wards = Object.entries(b.geographic.emergencies_by_location).map(([loc, cnt], idx) => ({
       id: 'ward-' + (idx + 1),
@@ -209,10 +209,10 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
       activeIncidents: cnt,
       activeEmergencies: cnt,
       status: cnt > 4 ? 'critical' : cnt > 1 ? 'warning' : 'normal',
-      assignedVolunteers: b.geographic?.volunteers_by_location?.[loc] || 8,
-      volunteerDensity: b.geographic?.volunteers_by_location?.[loc] || 8,
-      coveragePercent: 90,
-      coverageRate: 90
+      assignedVolunteers: b.geographic?.volunteers_by_location?.[loc] || 0,
+      volunteerDensity: b.geographic?.volunteers_by_location?.[loc] || 0,
+      coveragePercent: null,
+      coverageRate: null
     }));
   }
 
@@ -245,7 +245,7 @@ const normalizeBackendDashboard = (backendData, rawFallback, filters = {}) => {
       byStatus: communityByStatus,
       totalRsvps,
       attendanceRate,
-      byCategory: fallback.community.byCategory
+      byCategory: []
     },
     training: {
       verificationStatus: trainingVerification,
@@ -287,8 +287,13 @@ export const analyticsService = {
         const full = await this.getFullDashboardData(filters);
         return full.kpis;
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: true, isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[analyticsService] Backend KPI fetch failed, fallback to local:', err?.message || err);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: false, isOnline: connectivityService.isOnline() })) {
+      throw new Error('Authentication required for analytics telemetry.');
     }
 
     const data = getStoredAnalytics();
@@ -503,12 +508,16 @@ export const analyticsService = {
       try {
         const live = await api.get('/api/analytics/dashboard');
         if (live && typeof live === 'object') {
-          const raw = getStoredAnalytics();
-          return normalizeBackendDashboard(live, raw, filters);
+          return normalizeBackendDashboard(live, filters);
         }
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: true, isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[analyticsService] Live /api/analytics/dashboard failed, using fallback:', err?.message || err);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: false, isOnline: connectivityService.isOnline() })) {
+      throw new Error('Authentication required for analytics dashboard.');
     }
 
     const [
@@ -556,7 +565,27 @@ export const analyticsService = {
       try {
         return await api.get('/api/admin/stats');
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: true, isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[analyticsService] /api/admin/stats failed:', err?.message || err);
+      }
+    }
+    return null;
+  },
+
+  /**
+   * Retrieve personalized analytics for the authenticated volunteer
+   */
+  async getMyVolunteerAnalytics() {
+    if (typeof api !== 'undefined' && api?.getToken?.()) {
+      try {
+        return await api.get('/api/analytics/me');
+      } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: true, isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
+        console.warn('[analyticsService] /api/analytics/me failed:', err?.message || err);
       }
     }
     return null;

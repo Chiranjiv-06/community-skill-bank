@@ -19,6 +19,7 @@ import {
   INITIAL_DEV_VOLUNTEER_TRAINING
 } from '../data/devTrust.js';
 import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 const MODULES_KEY = 'csb_dev_training_modules';
 const PROGRESS_KEY = 'csb_dev_training_progress';
@@ -202,8 +203,13 @@ export const trainingService = {
 
         return combined;
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[trainingService] Backend fetch failed, falling back to local store:', err.message);
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      return [];
     }
 
     // Local / Offline / Dev-fixture fallback
@@ -274,6 +280,9 @@ export const trainingService = {
           lastModuleCompleted: 1
         };
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[trainingService] Backend enrollment failed, caching locally:', err.message);
       }
     }
@@ -349,6 +358,9 @@ export const trainingService = {
           lastModuleCompleted: 5
         };
       } catch (err) {
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
         console.warn('[trainingService] Backend completion sync failed, caching locally:', err.message);
       }
     }

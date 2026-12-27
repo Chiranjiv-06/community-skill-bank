@@ -41,17 +41,24 @@ from app.models.assignment_feedback import AssignmentFeedback  # noqa: F401, E40
 from app.models.community_activity import CommunityActivity  # noqa: F401, E402
 from app.models.community_participation import CommunityParticipation  # noqa: F401, E402
 from app.models.notification import Notification  # noqa: F401, E402
+from app.models.knowledge_document import KnowledgeDocument  # noqa: F401, E402
+from app.models.simulation import SimulationScenario, SimulationRequirement, SimulationResult  # noqa: F401, E402
+from app.models.audit_log import AuditLog  # noqa: F401, E402
+from app.models.password_reset_token import PasswordResetToken  # noqa: F401, E402
+from app.models.sync_action_log import SyncActionLog  # noqa: F401, E402
 
 # ---------------------------------------------------------------------------
 # Alembic config object
 # ---------------------------------------------------------------------------
 config = context.config
 
-# Override sqlalchemy.url with value from .env
-database_url = os.getenv("DATABASE_URL")
-if not database_url:
-    raise ValueError("DATABASE_URL is not set. Check your .env file.")
-config.set_main_option("sqlalchemy.url", database_url)
+# Honor explicit programmatic URL (e.g., from init_db.py) before falling back to DATABASE_URL
+configured_url = config.get_main_option("sqlalchemy.url")
+if not configured_url or configured_url.startswith("driver://"):
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise ValueError("DATABASE_URL is not set. Check your .env file.")
+    config.set_main_option("sqlalchemy.url", database_url)
 
 # Logging
 if config.config_file_name is not None:

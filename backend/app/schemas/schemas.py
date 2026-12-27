@@ -157,6 +157,7 @@ class EmergencyRequirementCreate(BaseModel):
     min_volunteers_needed: int = Field(default=1, ge=1)
     min_proficiency: ProficiencyLevel = "intermediate"
     urgency: UrgencyLevel = "medium"
+    requires_verification: bool = False
 
 
 class EmergencyRequirementUpdate(BaseModel):
@@ -166,6 +167,7 @@ class EmergencyRequirementUpdate(BaseModel):
     min_volunteers_needed: Optional[int] = Field(default=None, ge=1)
     min_proficiency: Optional[ProficiencyLevel] = None
     urgency: Optional[UrgencyLevel] = None
+    requires_verification: Optional[bool] = None
 
     model_config = ConfigDict(extra="forbid")
 
@@ -179,6 +181,7 @@ class EmergencyRequirementOut(BaseModel):
     min_volunteers_needed: int
     min_proficiency: str
     urgency: str
+    requires_verification: bool = False
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -210,7 +213,7 @@ class VolunteerMatchOut(BaseModel):
     """Recommended volunteer match candidate."""
     volunteer_id: int
     full_name: str
-    email: EmailStr
+    email: Optional[EmailStr] = None
     phone: Optional[str] = None
     role: str
     location: Optional[str] = None
@@ -801,7 +804,7 @@ class VolunteerRecommendationOut(BaseModel):
     """Schema for a prioritized volunteer recommendation."""
     volunteer_id: int
     full_name: str
-    email: EmailStr
+    email: Optional[EmailStr] = None
     phone: Optional[str] = None
     role: str
     location: Optional[str] = None
@@ -1150,7 +1153,7 @@ class SyncChangesOut(BaseModel):
 class SyncActionItem(BaseModel):
     """A single queued offline client action."""
     client_action_id: str = Field(..., min_length=1, max_length=100)
-    action_type: Literal["assignment_response", "mark_notification_read", "community_rsvp", "volunteer_availability"]
+    action_type: str = Field(..., min_length=1, max_length=64)
     payload: dict = Field(default_factory=dict)
 
 

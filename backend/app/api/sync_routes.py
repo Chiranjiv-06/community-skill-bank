@@ -39,6 +39,7 @@ router = APIRouter(
 def sync_notifications(
     since: Optional[datetime] = Query(None, description="Fetch notifications created on or after this timestamp"),
     limit: int = Query(50, ge=1, le=100, description="Max number of notifications to return"),
+    offset: int = Query(0, ge=0, description="Pagination offset"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -50,6 +51,7 @@ def sync_notifications(
         user_id=current_user.id,
         since=since,
         limit=limit,
+        offset=offset,
     )
 
 
@@ -61,6 +63,7 @@ def sync_notifications(
 def get_delta_changes(
     since: Optional[datetime] = Query(None, description="Fetch entities updated on or after this timestamp"),
     limit: int = Query(50, ge=1, le=100, description="Max number of entities per collection to return"),
+    offset: int = Query(0, ge=0, description="Pagination offset"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -72,6 +75,7 @@ def get_delta_changes(
         user=current_user,
         since=since,
         limit=limit,
+        offset=offset,
     )
 
 

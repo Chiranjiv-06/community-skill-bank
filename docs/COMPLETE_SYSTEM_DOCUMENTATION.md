@@ -17,13 +17,13 @@ The system is designed around core architectural tenets:
 
 ## 2. Technology Stack & Infrastructure
 
-- **Framework**: FastAPI (Python 3.13)
-- **Database**: PostgreSQL (Production) / SQLite in-memory (Test fixtures)
-- **ORM & Migrations**: SQLAlchemy 2.0 Declarative Models, Alembic Migration Engine
-- **Validation & Schemas**: Pydantic v2 with strict type coercion and extra-attribute forbidden guards
-- **Authentication**: JWT (JSON Web Tokens) with HMAC-SHA256, Argon2 / Bcrypt password hashing
-- **Real-Time Layer**: Asynchronous WebSocket connection hub with user-scoped connection routing
-- **Logging & Diagnostics**: Structured JSON logging, contextual `X-Request-ID` tracking, in-process latency/throughput metrics collector
+- **Framework**: FastAPI `0.141.1` (Python `3.11.9` venv)
+- **Database**: PostgreSQL (`psycopg2-binary`, Production) / Isolated SQLite (`pytest` & Reproducible Benchmarks)
+- **ORM & Migrations**: SQLAlchemy `2.0.51` (19 registered tables), Alembic `1.18.5` (13 revisions, head `f5a6b7c8d9e0`)
+- **Validation & Schemas**: Pydantic `2.13.4` with `email-validator`
+- **Authentication**: JWT (`HS256` via `python-jose`), native `bcrypt` `4.0.1` password hashing, single-use SHA-256 password reset tokens (`PasswordResetToken`), sliding-window rate limits, and single-use WebSocket connection tickets (`POST /api/ws/ticket`)
+- **Real-Time Layer**: Asynchronous WebSocket connection hub (`WS /api/ws`) with user-scoped routing
+- **Logging & Diagnostics**: Structured logging, contextual `X-Request-ID` + client IP tracking, security headers, in-process latency/throughput metrics collector
 
 ---
 
@@ -326,43 +326,39 @@ gitGraph
     commit id: "b1c2d3e4f5a6 (M17 Notifications)"
     commit id: "c2d3e4f5a6b7 (M15 Knowledge)"
     commit id: "d3e4f5a6b7c8 (M19 Simulations)"
-    commit id: "e4f5a6b7c8d9 (M20 Audit Logs - HEAD)"
+    commit id: "e4f5a6b7c8d9 (M20 Audit Logs)"
+    commit id: "f5a6b7c8d9e0 (Security/Taxonomy/Sync - HEAD)"
 ```
 
 ### Complete Migration History:
-1. `b3c4d5e6f7a8`: Add experience & proficiency to skills table.
-2. `c4d5e6f7a8b9`: Add emergency requirements & incident severity classifications.
-3. `e7f8a9b0c1d2`: Add volunteer operational profiles & travel constraints.
-4. `e8f9a0b1c2d3`: Add volunteer certifications & training programs.
-5. `d5e6f7a8b9c0`: Add emergency assignments lifecycle & timestamps.
-6. `f9a0b1c2d3e4`: Add assignment feedback & trust rating models.
-7. `a0b1c2d3e4f5`: Add community activities & volunteer participation records.
-8. `b1c2d3e4f5a6`: Add in-app notification inbox & broadcast tables.
-9. `c2d3e4f5a6b7`: Add disaster knowledge base documents & search indexing.
-10. `d3e4f5a6b7c8`: Add disaster simulation scenarios, requirements & results.
-11. **`e4f5a6b7c8d9` (Current HEAD)**: Add append-only audit trail logs table with composite query indexing.
+1. `d0d2b217ce59`: Add bio & `is_active` columns to `users`.
+2. `b3c4d5e6f7a8`: Add experience & proficiency to skills table.
+3. `c4d5e6f7a8b9`: Add emergency requirements & incident severity classifications.
+4. `e7f8a9b0c1d2`: Add volunteer operational profiles & travel constraints.
+5. `e8f9a0b1c2d3`: Add volunteer certifications & training programs.
+6. `d5e6f7a8b9c0`: Add emergency assignments lifecycle & timestamps.
+7. `f9a0b1c2d3e4`: Add assignment feedback & trust rating models.
+8. `a0b1c2d3e4f5`: Add community activities & volunteer participation records.
+9. `b1c2d3e4f5a6`: Add in-app notification inbox & broadcast tables.
+10. `c2d3e4f5a6b7`: Add disaster knowledge base documents & search indexing.
+11. `d3e4f5a6b7c8`: Add disaster simulation scenarios, requirements & results.
+12. `e4f5a6b7c8d9`: Add append-only audit trail logs table with composite query indexing.
+13. **`f5a6b7c8d9e0` (Current HEAD)**: Add `password_reset_tokens`, `sync_action_logs`, `emergency_requirements.requires_verification`, and safe in-place taxonomy/proficiency/availability normalization.
 
 ---
 
-## 5. Security & Privacy Guarantees
+## 5. Security, Privacy & Reliability Guarantees
 
-- **Credential Redaction**: Passwords, hashes, JWTs, refresh tokens, and Authorization headers are automatically sanitized (`[REDACTED]`) before appearing in audit metadata or application logs.
-- **IDOR Protection**: All user queries (notifications, assignments, certifications) enforce ownership boundaries (`user_id == current_user.id`).
-- **Coordinate Privacy**: Exact volunteer residential coordinates are never exposed in public endpoints or unredacted log lines.
+- **Credential Redaction**: Passwords, hashes, JWTs, reset tokens, WS tickets, phone numbers, coordinates, and Authorization headers are automatically sanitized (`[REDACTED]`) before appearing in audit metadata or application logs.
+- **IDOR & PII Protection**: All user queries (notifications, assignments, certifications) enforce ownership boundaries (`user_id == current_user.id`). Volunteer contact fields in matching results are redacted for non-admin requesters unless an assignment is accepted/active.
+- **Password Recovery & Rate Limits**: Verified single-use expiring `PasswordResetToken` flows + sliding-window rate limits (`HTTP 429`).
 - **Fail-Safe Exception Handling**: Centralized 500 error interception prevents database table names, SQL errors, or backend stack traces from leaking to client responses.
 
 ---
 
 ## 6. Verification & Quality Assurance Summary
 
-- **Total Dedicated Module Test Suites**: 20
-- **Overall Suite Pass Rate**: **20 / 20 PASSED (100%)**
-- **Module 20 Dedicated Tests**: **53 / 53 PASSED**
-- **Live Database Integrity**:
-  - `users`: **19**
-  - `skills`: **14**
-  - `emergencies`: **12**
-  - `knowledge_documents`: **0**
-  - `simulation_scenarios`: **0**
-  - `audit_logs`: **0**
-  - **Alembic Version**: `e4f5a6b7c8d9` (Head verified)
+- **Backend `pytest` Suite (Isolated SQLite)**: **12 / 12 PASSED (100%)**
+- **Frontend Test Runner (`npm test`)**: **16 / 16 PASSED (100%)**
+- **Frontend Lint & Build**: `oxlint` **0 errors**, `vite build` **PASSED**
+- **Registered Schema Tables**: **19 SQLAlchemy tables** initialized cleanly by `init_db.py` & upgraded cleanly on PostgreSQL to Alembic **`f5a6b7c8d9e0` (HEAD)**

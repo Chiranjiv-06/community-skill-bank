@@ -1,18 +1,18 @@
 """
 app/services/location_service.py
 
-Spatial calculation, coordinate validation, and volunteer proximity services for Community Skill Bank.
-Provides reusable spatial logic for emergency dispatch and future matching engines.
+Spatial calculation, coordinate validation, bounding-box pre-filtering,
+and volunteer proximity services for Community Skill Bank.
 """
 
 import math
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 from sqlalchemy.orm import Session, joinedload
 from fastapi import HTTPException, status
 
 from app.models.models import Emergency
 from app.models.user import User
-from app.models.volunteer_profile import VolunteerProfile
+from app.utils.taxonomy import normalize_availability
 
 # Earth radius constant in kilometers (mean Earth radius)
 EARTH_RADIUS_KM: float = 6371.0
@@ -39,6 +39,31 @@ def validate_coordinates(latitude: Optional[float], longitude: Optional[float]) 
     return (-90.0 <= latitude <= 90.0) and (-180.0 <= longitude <= 180.0)
 
 
+def bounding_box_bounds(
+    latitude: float, longitude: float, radius_km: float
+) -> Tuple[float, float, float, float]:
+    """
+    Compute a conservative rectangular lat/lon bounding box (with 1% safety margin)
+    that is strictly a superset of the great-circle disk of radius_km.
+    Returns (min_lat, max_lat, min_lon, max_lon).
+    """
+    safe_radius = max(0.1, radius_km * 1.01)
+    delta_lat = safe_radius / 111.0
+    min_lat = max(-90.0, latitude - delta_lat)
+    max_lat = min(90.0, latitude + delta_lat)
+
+    # Near poles or across antimeridian, fall back to full longitude span
+    if abs(latitude) >= 89.0:
+        return (min_lat, max_lat, -180.0, 180.0)
+
+    cos_lat = max(0.01, math.cos(math.radians(latitude)))
+    delta_lon = safe_radius / (111.0 * cos_lat)
+    if longitude - delta_lon < -180.0 or longitude + delta_lon > 180.0 or delta_lon >= 180.0:
+        return (min_lat, max_lat, -180.0, 180.0)
+
+    return (min_lat, max_lat, longitude - delta_lon, longitude + delta_lon)
+
+
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """
     Calculate the great-circle distance between two points on the Earth surface using the Haversine formula.
@@ -49,12 +74,10 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     delta_phi = math.radians(lat2 - lat1)
     delta_lambda = math.radians(lon2 - lon1)
 
-    # Numerically safe Haversine formula
     a = (
         math.sin(delta_phi / 2.0) ** 2
         + math.cos(phi1) * math.cos(phi2) * (math.sin(delta_lambda / 2.0) ** 2)
     )
-    # Clamp 'a' to [0.0, 1.0] to prevent math domain error in sqrt due to floating-point rounding
     a = min(1.0, max(0.0, a))
     c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
 
@@ -71,10 +94,10 @@ def get_nearby_eligible_volunteers(
 
     Eligibility criteria:
     1. Active user (`is_active = True`)
-    2. Role is one of `skilled_volunteer`, `citizen_volunteer`, or legacy `volunteer` (admin excluded)
-    3. Valid coordinates on user record
-    4. Distance to emergency <= emergency search radius (`radius_km`)
-    5. Distance to emergency <= volunteer's operational willingness (`max_travel_distance_km`)
+    2. Available status (normalized availability not in {'unavailable', 'busy'})
+    3. Role is one of `skilled_volunteer`, `citizen_volunteer`, or legacy `volunteer` (admin excluded)
+    4. Valid coordinates on user record within SQL bounding box
+    5. Exact Haversine distance <= min(radius_km, volunteer.max_travel_distance_km)
 
     Returns a list of dicts ordered by distance ascending.
     """
@@ -84,7 +107,10 @@ def get_nearby_eligible_volunteers(
             detail="Emergency location is not available",
         )
 
-    # Query active volunteers with coordinates, eager loading their volunteer profiles
+    min_lat, max_lat, min_lon, max_lon = bounding_box_bounds(
+        emergency.latitude, emergency.longitude, radius_km
+    )
+
     volunteers = (
         db.query(User)
         .options(joinedload(User.volunteer_profile))
@@ -93,6 +119,10 @@ def get_nearby_eligible_volunteers(
             User.is_active.is_(True),
             User.latitude.isnot(None),
             User.longitude.isnot(None),
+            User.latitude >= min_lat,
+            User.latitude <= max_lat,
+            User.longitude >= min_lon,
+            User.longitude <= max_lon,
         )
         .all()
     )
@@ -100,8 +130,10 @@ def get_nearby_eligible_volunteers(
     eligible_nearby = []
 
     for volunteer in volunteers:
-        # Extra safety check on volunteer coordinates
         if not validate_coordinates(volunteer.latitude, volunteer.longitude):
+            continue
+
+        if normalize_availability(volunteer.availability) in ("unavailable", "busy"):
             continue
 
         distance = haversine_distance(
@@ -111,11 +143,9 @@ def get_nearby_eligible_volunteers(
             volunteer.longitude,
         )
 
-        # 1. Incident search radius constraint
         if distance > radius_km:
             continue
 
-        # 2. Volunteer maximum travel capacity constraint
         profile = volunteer.volunteer_profile
         max_travel = DEFAULT_MAX_TRAVEL_DISTANCE_KM
         if profile is not None and profile.max_travel_distance_km is not None and profile.max_travel_distance_km > 0:
@@ -131,10 +161,10 @@ def get_nearby_eligible_volunteers(
             "phone": volunteer.phone,
             "role": volunteer.role,
             "location": volunteer.location,
+            "availability": normalize_availability(volunteer.availability),
             "distance_km": round(distance, 2),
         })
 
-    # Sort candidates strictly by ascending proximity
     eligible_nearby.sort(key=lambda v: v["distance_km"])
 
     return eligible_nearby

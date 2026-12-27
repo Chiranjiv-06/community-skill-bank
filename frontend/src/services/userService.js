@@ -14,6 +14,7 @@
 import { api } from './api.js';
 import { connectivityService } from './connectivityService.js';
 import { offlineSyncService } from './offlineSyncService.js';
+import { normalizeAvailability } from '../data/skillCategories.js';
 
 export const DEFAULT_PROFILE = {
   id: 'dev-skl-002',
@@ -28,7 +29,7 @@ export const DEFAULT_PROFILE = {
   location: 'District 4 - Metro Sector',
   latitude: 34.0522,
   longitude: -118.2437,
-  availability: 'Available 24/7 (Emergency Deployment)',
+  availability: 'available',
   emergencyContact: {
     name: 'Elena Rivera',
     phone: '+1 (555) 987-6543',
@@ -149,7 +150,7 @@ export const normalizeProfile = (user, volunteerProfile = null, cachedProfile = 
     location: user.location !== null && user.location !== undefined ? user.location : (cachedProfile?.location || ''),
     latitude: user.latitude !== null && user.latitude !== undefined ? user.latitude : (cachedProfile?.latitude ?? ''),
     longitude: user.longitude !== null && user.longitude !== undefined ? user.longitude : (cachedProfile?.longitude ?? ''),
-    availability: user.availability || cachedProfile?.availability || 'Available 24/7 (Emergency Deployment)',
+    availability: normalizeAvailability(user.availability || cachedProfile?.availability),
 
     // Volunteer operational fields
     transportation: volunteerProfile?.transportation_type || cachedProfile?.transportation || 'Personal Vehicle',

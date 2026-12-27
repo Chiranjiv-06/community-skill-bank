@@ -196,7 +196,7 @@ export const EmergencyRequirementsPage = () => {
   };
 
   if (isLoading) {
-    return <LoadingState message="Loading requirements bank and quotas..." minHeight="380px" />;
+    return <LoadingState message="Loading emergency requirements and quotas..." minHeight="380px" />;
   }
 
   return (

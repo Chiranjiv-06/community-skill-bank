@@ -1,0 +1,6 @@
+profile,weights,candidates_evaluated,kendall_tau_b,spearman_rho,top5_overlap_pct,top10_overlap_pct
+Production (40/25/15/20),40/25/15/20,29,1.0,1.0,100.0,100.0
+Proximity-Heavy (25/20/10/45),25/20/10/45,29,0.6601,0.8236,80.0,60.0
+Expertise-Heavy (35/35/20/10),35/35/20/10,29,0.7094,0.8852,40.0,80.0
+Equal-Weight (25/25/25/25),25/25/25/25,29,0.8966,0.9749,100.0,100.0
+Binary Skill+Dist (50/0/0/50),50/0/0/50,29,0.4384,0.5941,80.0,60.0

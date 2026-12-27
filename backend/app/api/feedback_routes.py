@@ -277,6 +277,22 @@ def create_assignment_feedback(
         .filter(AssignmentFeedback.id == new_feedback.id)
         .first()
     )
+
+    from app.services.audit_service import AuditService
+    AuditService.record_event(
+        db=db,
+        action="FEEDBACK_SUBMIT",
+        entity_type="assignment_feedback",
+        entity_id=new_feedback.id,
+        actor_user_id=current_user.id,
+        outcome="success",
+        metadata={
+            "emergency_id": emergency_id,
+            "assignment_id": assignment_id,
+            "rating": payload.rating,
+        },
+    )
+
     return _populate_feedback_out(fb)
 
 

@@ -10,6 +10,8 @@
 import { api } from './api.js';
 import { DEV_EMERGENCY_INTELLIGENCE } from '../data/devMatching.js';
 import { emergencyService, parseEmergencyId } from './emergencyService.js';
+import { connectivityService } from './connectivityService.js';
+import { shouldAllowMockFallback } from '../utils/runtimeMode.js';
 
 export const intelligenceService = {
   /**
@@ -19,7 +21,7 @@ export const intelligenceService = {
    */
   async getEmergencyIntelligence(emergencyId) {
     const numericId = parseEmergencyId(emergencyId);
-    if (numericId !== null) {
+    if (numericId !== null && api.getToken()) {
       try {
         const intel = await api.get(`/api/emergencies/${numericId}/intelligence`);
         if (intel && (intel.emergency_id || intel.emergency_title)) {
@@ -29,36 +31,56 @@ export const intelligenceService = {
             ? intel.explanation.join(' ')
             : (intel.explanation || 'Deterministic emergency intelligence synthesis complete.');
 
+          const sevRaw =
+            (typeof intel.severity_analysis === 'object'
+              ? (intel.severity_analysis?.rule_based_assessment || intel.severity_analysis?.stored_severity)
+              : intel.severity_analysis) ||
+            emg?.severity ||
+            'medium';
+          const urgRaw =
+            (typeof intel.urgency_analysis === 'object'
+              ? (intel.urgency_analysis?.overall_urgency || intel.urgency_analysis?.peak_requirement_urgency)
+              : intel.urgency_analysis) ||
+            'medium';
+          const resolvedSeverity = String(sevRaw).toLowerCase();
+          const resolvedUrgency = String(urgRaw).toLowerCase();
+
+          const formattedSkills = Array.isArray(intel.required_skills) && intel.required_skills.length > 0
+            ? intel.required_skills.map((s) =>
+                typeof s === 'string'
+                  ? s
+                  : `${s.skill_title || s.skill_category} (Min: ${s.min_proficiency}, Need: ${s.min_volunteers})`
+              )
+            : (emg?.requirements || []).map((r) => `${r.skill} (Min: ${r.minProficiency})`);
+
           return {
             emergencyId: String(intel.emergency_id || emergencyId),
             title: intel.emergency_title || emg?.title || 'Emergency Incident',
-            severity: (intel.severity_analysis || emg?.severity || 'medium').toLowerCase(),
-            urgency: (intel.urgency_analysis || 'medium').toLowerCase(),
+            severity: resolvedSeverity,
+            urgency: resolvedUrgency,
             classification: intel.classification || 'Incident Operations',
-            staffingRequirement: `${intel.headcount?.target_volunteers_needed || intel.total_requirements_count || emg?.requiredVolunteers || 1} Responders Target Quota`,
-            requiredSkillsSummary: Array.isArray(intel.required_skills) && intel.required_skills.length > 0
-              ? intel.required_skills
-              : (emg?.requirements || []).map((r) => `${r.skill} (Min: ${r.minProficiency})`),
+            staffingRequirement: `${intel.headcount?.total_required ?? intel.total_requirements_count ?? emg?.requiredVolunteers ?? 1} Responders Target Quota`,
+            requiredSkillsSummary: formattedSkills,
             locationValidation: {
               status: intel.location_available ? 'Validated (Sector Verified)' : 'Location Coordinates Pending',
               sector: emg?.location || 'Operational Sector',
               jurisdiction: 'Municipal Emergency Management Sector',
               coordinates: intel.latitude && intel.longitude
-                ? `${Number(intel.latitude).toFixed(4)}° N, ${Number(intel.longitude).toFixed(4)}° W`
-                : (emg?.latitude && emg?.longitude ? `${emg.latitude}° N, ${emg.longitude}° W` : 'Coordinates Recorded'),
+                ? `${Number(intel.latitude).toFixed(4)}° N, ${Number(intel.longitude).toFixed(4)}° E`
+                : (emg?.latitude && emg?.longitude ? `${emg.latitude}° N, ${emg.longitude}° E` : 'Coordinates Not Recorded'),
               accessCondition: 'Transit routes subject to local incident command check.'
             },
             riskFlags: flags.length > 0
               ? flags.map((flag, idx) => ({
                   id: `rf-${idx}`,
-                  level: (intel.severity_analysis || 'high').toLowerCase(),
+                  level: resolvedSeverity,
                   title: flag,
                   description: `Deterministic intelligence signal: ${flag}`
                 }))
               : [
                   {
                     id: 'rf-0',
-                    level: (intel.severity_analysis || emg?.severity || 'medium').toLowerCase(),
+                    level: resolvedSeverity,
                     title: `Operational Status: ${(intel.emergency_status || 'Active').toUpperCase()}`,
                     description: explanations
                   }
@@ -70,7 +92,12 @@ export const intelligenceService = {
         }
       } catch (err) {
         console.warn(`[intelligenceService] GET /api/emergencies/${numericId}/intelligence failed:`, err.message);
+        if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+          throw err;
+        }
       }
+    } else if (!shouldAllowMockFallback({ hasToken: Boolean(api.getToken()), isOnline: connectivityService.isOnline() })) {
+      throw new Error('Authentication required to retrieve live emergency intelligence.');
     }
 
     // Development / offline fallback

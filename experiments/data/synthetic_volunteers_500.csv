@@ -1,0 +1,501 @@
+synthetic_id,role,is_active,availability,sector,latitude,longitude,max_travel_distance_km,skills
+2,skilled_volunteer,True,available,Sector 1,18.357226,73.909643,35.0,Medical & First Aid:Trauma First Aid:advanced:4|Search & Rescue:Swiftwater Rescue:beginner:8
+3,citizen_volunteer,True,available,Sector 2,18.834548,73.652327,75.0,
+4,skilled_volunteer,False,available,Sector 3,18.25106,73.623386,10.0,Psychological & Community Support:Psychological First Aid:intermediate:5|Shelter & Food Management:Emergency Kitchen:expert:8
+5,citizen_volunteer,True,available,Sector 4,18.137038,74.166028,20.0,
+6,citizen_volunteer,True,unavailable,Sector 5,18.673656,73.957073,20.0,
+7,skilled_volunteer,True,available,Sector 6,18.436578,74.21186,10.0,Medical & First Aid:CPR & AED:expert:7|Psychological & Community Support:Psychological First Aid:expert:3
+8,skilled_volunteer,True,unavailable,Sector 7,18.400084,73.864368,20.0,Logistics & Transportation:Supply Convoy:intermediate:1|Search & Rescue:Swiftwater Rescue:advanced:6
+9,skilled_volunteer,False,available,Sector 8,18.453567,73.792909,35.0,Communications & IT:Amateur Radio Ops:beginner:2
+10,citizen_volunteer,True,available,Sector 9,18.509641,74.406617,35.0,
+11,skilled_volunteer,True,unavailable,Sector 10,18.586355,73.968346,20.0,Medical & First Aid:Trauma First Aid:intermediate:12|Psychological & Community Support:Community Evacuation:intermediate:9
+12,citizen_volunteer,True,available,Sector 11,18.662972,73.814584,75.0,
+13,skilled_volunteer,True,available,Sector 12,18.225878,73.581003,50.0,Communications & IT:Amateur Radio Ops:intermediate:1|Psychological & Community Support:Psychological First Aid:advanced:7|Medical & First Aid:Emergency Triage:advanced:9
+14,skilled_volunteer,True,available,Sector 1,18.233126,73.875346,50.0,Logistics & Transportation:Forklift Operations:beginner:0|Psychological & Community Support:Community Evacuation:beginner:11
+15,skilled_volunteer,True,unavailable,Sector 2,18.284217,73.813821,50.0,Shelter & Food Management:Emergency Kitchen:intermediate:12|Logistics & Transportation:Forklift Operations:intermediate:9
+16,skilled_volunteer,True,available,Sector 3,18.446916,74.163891,35.0,Shelter & Food Management:Mass Shelter Intake:beginner:7
+17,skilled_volunteer,True,busy,Sector 4,18.498143,73.923321,10.0,Medical & First Aid:Trauma First Aid:beginner:6|Logistics & Transportation:Forklift Operations:intermediate:8
+18,skilled_volunteer,True,available,Sector 5,18.663208,73.830787,75.0,Search & Rescue:Urban Search & Rescue:intermediate:2
+19,citizen_volunteer,True,unavailable,Sector 6,18.604598,73.76306,35.0,
+20,skilled_volunteer,True,available,Sector 7,18.686668,73.885349,20.0,Psychological & Community Support:Community Evacuation:intermediate:8|Search & Rescue:Swiftwater Rescue:advanced:10
+21,citizen_volunteer,False,available,Sector 8,18.630457,73.824475,50.0,
+22,citizen_volunteer,True,available,Sector 9,18.604061,74.010967,75.0,
+23,citizen_volunteer,True,available,Sector 10,18.758628,73.690596,10.0,
+24,skilled_volunteer,True,available,Sector 11,18.49521,73.803259,35.0,Logistics & Transportation:Supply Convoy:expert:1|Firefighting & Hazard Control:Hazardous Materials:intermediate:2
+25,skilled_volunteer,False,busy,Sector 12,18.581932,73.857921,10.0,Shelter & Food Management:Mass Shelter Intake:expert:11|Communications & IT:Amateur Radio Ops:expert:6
+26,citizen_volunteer,True,available,Sector 1,18.773605,73.709042,10.0,
+27,citizen_volunteer,True,busy,Sector 2,18.521365,73.715538,75.0,
+28,skilled_volunteer,True,unavailable,Sector 3,18.483561,74.045776,75.0,Firefighting & Hazard Control:Hazardous Materials:beginner:5|Shelter & Food Management:Mass Shelter Intake:expert:10|Communications & IT:Amateur Radio Ops:intermediate:0
+29,citizen_volunteer,True,busy,Sector 4,18.314224,73.8095,75.0,
+30,skilled_volunteer,True,available,Sector 5,18.769252,73.952056,50.0,Shelter & Food Management:Emergency Kitchen:beginner:2|Logistics & Transportation:Supply Convoy:expert:10
+31,skilled_volunteer,True,unavailable,Sector 6,18.605597,73.774301,10.0,Shelter & Food Management:Mass Shelter Intake:expert:1|Medical & First Aid:Emergency Triage:intermediate:8
+32,citizen_volunteer,True,available,Sector 7,18.71199,73.934844,10.0,
+33,skilled_volunteer,True,available,Sector 8,18.436667,73.784235,35.0,Search & Rescue:Rope Rescue:beginner:11
+34,citizen_volunteer,True,available,Sector 9,18.409729,73.966363,75.0,
+35,citizen_volunteer,True,available,Sector 10,18.333884,73.893211,50.0,
+36,citizen_volunteer,True,available,Sector 11,18.271341,73.877122,75.0,
+37,citizen_volunteer,True,available,Sector 12,18.717795,73.708627,50.0,
+38,citizen_volunteer,True,busy,Sector 1,18.357772,73.633536,50.0,
+39,skilled_volunteer,False,available,Sector 2,18.662735,73.988098,10.0,Psychological & Community Support:Psychological First Aid:expert:5|Shelter & Food Management:Emergency Kitchen:beginner:1
+40,skilled_volunteer,True,available,Sector 3,18.445665,73.92668,35.0,Firefighting & Hazard Control:Hazardous Materials:beginner:4|Medical & First Aid:CPR & AED:expert:8|Shelter & Food Management:Emergency Kitchen:intermediate:8
+41,skilled_volunteer,True,available,Sector 4,18.389524,74.007552,50.0,Psychological & Community Support:Community Evacuation:expert:9|Firefighting & Hazard Control:Fire Suppression:advanced:5
+42,skilled_volunteer,True,available,Sector 5,18.695715,74.029591,75.0,Medical & First Aid:Trauma First Aid:intermediate:5|Communications & IT:Field Mesh Networking:intermediate:5|Firefighting & Hazard Control:Hazardous Materials:advanced:0
+43,skilled_volunteer,True,available,Sector 6,18.383009,73.816772,50.0,Communications & IT:Field Mesh Networking:expert:11|Medical & First Aid:Emergency Triage:advanced:12
+44,skilled_volunteer,True,available,Sector 7,18.396402,73.902399,50.0,Shelter & Food Management:Mass Shelter Intake:intermediate:5
+45,skilled_volunteer,True,available,Sector 8,18.577694,73.766147,10.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:4|Communications & IT:Field Mesh Networking:advanced:10|Logistics & Transportation:Forklift Operations:intermediate:9"
+46,skilled_volunteer,True,available,Sector 9,18.465369,74.140452,35.0,Medical & First Aid:Trauma First Aid:intermediate:8
+47,citizen_volunteer,False,available,Sector 10,18.710984,73.813136,20.0,
+48,skilled_volunteer,True,available,Sector 11,18.547189,73.990283,75.0,Psychological & Community Support:Psychological First Aid:advanced:5|Medical & First Aid:CPR & AED:expert:9
+49,citizen_volunteer,True,busy,Sector 12,18.822292,74.020292,20.0,
+50,skilled_volunteer,True,available,Sector 1,18.593192,73.982276,75.0,"Logistics & Transportation:Supply Convoy:advanced:10|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:10"
+51,skilled_volunteer,True,available,Sector 2,18.491523,73.669326,75.0,Medical & First Aid:Emergency Triage:beginner:4
+52,skilled_volunteer,True,busy,Sector 3,18.610943,74.208326,50.0,Search & Rescue:Urban Search & Rescue:advanced:9|Medical & First Aid:Trauma First Aid:intermediate:5
+53,skilled_volunteer,True,available,Sector 4,18.705526,73.726738,10.0,Psychological & Community Support:Psychological First Aid:advanced:5
+54,citizen_volunteer,True,available,Sector 5,18.291141,73.88289,10.0,
+55,skilled_volunteer,True,available,Sector 6,18.47879,74.008419,50.0,"Psychological & Community Support:Psychological First Aid:intermediate:2|Technical, Electrical & Mechanics:Structural Shoring:intermediate:10"
+56,citizen_volunteer,True,busy,Sector 7,18.469892,73.821826,75.0,
+57,skilled_volunteer,True,busy,Sector 8,18.63069,73.905769,10.0,Medical & First Aid:CPR & AED:intermediate:3|Communications & IT:Field Mesh Networking:intermediate:3
+58,skilled_volunteer,True,available,Sector 9,18.559392,73.945152,50.0,"Shelter & Food Management:Mass Shelter Intake:intermediate:2|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:8"
+59,skilled_volunteer,True,busy,Sector 10,18.493385,73.604424,20.0,Communications & IT:Field Mesh Networking:advanced:8
+60,skilled_volunteer,True,available,Sector 11,18.267511,73.893204,50.0,Shelter & Food Management:Mass Shelter Intake:intermediate:10
+61,citizen_volunteer,True,available,Sector 12,18.486626,73.919703,50.0,
+62,citizen_volunteer,True,available,Sector 1,18.362896,73.744003,20.0,
+63,citizen_volunteer,True,available,Sector 2,18.430033,73.987857,50.0,
+64,skilled_volunteer,True,available,Sector 3,18.536332,73.608296,10.0,"Communications & IT:Field Mesh Networking:advanced:2|Search & Rescue:Urban Search & Rescue:intermediate:9|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:6"
+65,skilled_volunteer,True,busy,Sector 4,18.532153,73.903659,50.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:5"
+66,skilled_volunteer,True,available,Sector 5,18.708695,74.057365,50.0,Medical & First Aid:CPR & AED:expert:3|Search & Rescue:Swiftwater Rescue:advanced:11
+67,citizen_volunteer,False,available,Sector 6,18.571376,73.95156,50.0,
+68,citizen_volunteer,False,available,Sector 7,18.480635,74.330857,20.0,
+69,skilled_volunteer,True,busy,Sector 8,18.493715,73.378058,20.0,Psychological & Community Support:Community Evacuation:intermediate:8|Search & Rescue:Swiftwater Rescue:intermediate:6
+70,skilled_volunteer,True,available,Sector 9,18.713721,73.605743,35.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:7|Communications & IT:Field Mesh Networking:intermediate:10"
+71,skilled_volunteer,True,available,Sector 10,18.557933,73.937907,35.0,Search & Rescue:Urban Search & Rescue:expert:9|Psychological & Community Support:Psychological First Aid:intermediate:7|Communications & IT:Amateur Radio Ops:advanced:4
+72,citizen_volunteer,True,available,Sector 11,18.661751,74.129254,10.0,
+73,skilled_volunteer,True,available,Sector 12,18.28656,73.75624,50.0,Medical & First Aid:Trauma First Aid:advanced:10
+74,citizen_volunteer,True,available,Sector 1,18.663087,73.650186,35.0,
+75,citizen_volunteer,True,available,Sector 2,18.659525,73.66936,10.0,
+76,skilled_volunteer,True,busy,Sector 3,18.539475,73.958786,35.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:beginner:9|Logistics & Transportation:Supply Convoy:intermediate:2|Search & Rescue:Rope Rescue:advanced:8"
+77,skilled_volunteer,False,available,Sector 4,18.597943,74.40326,50.0,Medical & First Aid:Trauma First Aid:intermediate:9
+78,skilled_volunteer,False,available,Sector 5,18.214991,74.098544,20.0,Psychological & Community Support:Psychological First Aid:expert:0|Firefighting & Hazard Control:Fire Suppression:advanced:5
+79,citizen_volunteer,False,unavailable,Sector 6,18.322323,74.006601,10.0,
+80,skilled_volunteer,True,available,Sector 7,18.867394,73.896459,75.0,Logistics & Transportation:Supply Convoy:advanced:8|Shelter & Food Management:Emergency Kitchen:advanced:3|Search & Rescue:Urban Search & Rescue:advanced:6
+81,skilled_volunteer,True,unavailable,Sector 8,18.40859,73.596535,50.0,Communications & IT:Field Mesh Networking:advanced:5|Medical & First Aid:CPR & AED:advanced:10|Psychological & Community Support:Community Evacuation:beginner:7
+82,citizen_volunteer,True,available,Sector 9,18.81078,73.821787,10.0,
+83,skilled_volunteer,True,unavailable,Sector 10,18.582779,73.852755,50.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:0"
+84,skilled_volunteer,True,available,Sector 11,18.792831,73.696643,10.0,Medical & First Aid:Emergency Triage:beginner:10|Search & Rescue:Urban Search & Rescue:beginner:9|Psychological & Community Support:Psychological First Aid:intermediate:2
+85,skilled_volunteer,True,unavailable,Sector 12,18.203322,73.664214,50.0,Firefighting & Hazard Control:Hazardous Materials:advanced:0|Logistics & Transportation:Supply Convoy:advanced:6
+86,skilled_volunteer,False,unavailable,Sector 1,18.536233,73.730412,10.0,Logistics & Transportation:Forklift Operations:advanced:8|Firefighting & Hazard Control:Hazardous Materials:advanced:3|Shelter & Food Management:Mass Shelter Intake:intermediate:5
+87,citizen_volunteer,True,available,Sector 2,18.454776,73.795977,35.0,
+88,citizen_volunteer,True,unavailable,Sector 3,18.840531,73.992457,35.0,
+89,skilled_volunteer,True,available,Sector 4,17.997068,73.903939,10.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:8|Search & Rescue:Rope Rescue:expert:12"
+90,skilled_volunteer,True,available,Sector 5,18.401362,74.103405,10.0,Logistics & Transportation:Supply Convoy:intermediate:4
+91,skilled_volunteer,True,busy,Sector 6,18.858215,73.836631,10.0,Psychological & Community Support:Community Evacuation:advanced:4|Logistics & Transportation:Forklift Operations:intermediate:0
+92,skilled_volunteer,True,available,Sector 7,18.500305,73.950872,35.0,Medical & First Aid:Trauma First Aid:expert:1|Firefighting & Hazard Control:Hazardous Materials:advanced:12
+93,citizen_volunteer,True,available,Sector 8,18.381776,73.946909,35.0,
+94,skilled_volunteer,False,available,Sector 9,18.203586,73.906508,50.0,"Shelter & Food Management:Emergency Kitchen:intermediate:2|Technical, Electrical & Mechanics:Structural Shoring:intermediate:3"
+95,skilled_volunteer,True,available,Sector 10,18.65467,73.991056,75.0,Medical & First Aid:Trauma First Aid:intermediate:6|Firefighting & Hazard Control:Fire Suppression:beginner:3|Shelter & Food Management:Mass Shelter Intake:beginner:9
+96,citizen_volunteer,True,available,Sector 11,18.42729,73.778633,20.0,
+97,skilled_volunteer,True,available,Sector 12,18.291561,73.820287,75.0,Medical & First Aid:CPR & AED:intermediate:4|Communications & IT:Amateur Radio Ops:advanced:11|Psychological & Community Support:Community Evacuation:intermediate:3
+98,skilled_volunteer,True,available,Sector 1,18.364777,73.704917,35.0,"Communications & IT:Field Mesh Networking:intermediate:10|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:1"
+99,skilled_volunteer,False,available,Sector 2,18.369558,73.919662,35.0,Search & Rescue:Swiftwater Rescue:advanced:11|Psychological & Community Support:Community Evacuation:intermediate:6|Logistics & Transportation:Forklift Operations:intermediate:7
+100,skilled_volunteer,True,unavailable,Sector 3,18.698461,73.836232,35.0,Firefighting & Hazard Control:Fire Suppression:expert:9
+101,skilled_volunteer,True,unavailable,Sector 4,18.420729,73.511132,50.0,Firefighting & Hazard Control:Hazardous Materials:advanced:6
+102,citizen_volunteer,True,available,Sector 5,18.607408,73.963484,20.0,
+103,skilled_volunteer,True,unavailable,Sector 6,18.651666,73.857611,75.0,Communications & IT:Field Mesh Networking:intermediate:1|Search & Rescue:Swiftwater Rescue:expert:0|Logistics & Transportation:Supply Convoy:beginner:12
+104,citizen_volunteer,True,available,Sector 7,18.832143,73.842003,75.0,
+105,skilled_volunteer,True,available,Sector 8,18.658608,73.790213,10.0,Shelter & Food Management:Mass Shelter Intake:beginner:0|Communications & IT:Field Mesh Networking:advanced:12|Psychological & Community Support:Psychological First Aid:expert:8
+106,citizen_volunteer,True,available,Sector 9,18.377583,73.778408,35.0,
+107,skilled_volunteer,True,unavailable,Sector 10,18.59081,73.602893,20.0,Psychological & Community Support:Community Evacuation:intermediate:9|Firefighting & Hazard Control:Hazardous Materials:advanced:2|Medical & First Aid:Trauma First Aid:advanced:6
+108,skilled_volunteer,True,unavailable,Sector 11,17.990713,73.381226,20.0,"Search & Rescue:Swiftwater Rescue:beginner:1|Psychological & Community Support:Community Evacuation:advanced:3|Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:8"
+109,skilled_volunteer,True,available,Sector 12,18.739357,73.890312,75.0,Medical & First Aid:Trauma First Aid:expert:2|Psychological & Community Support:Community Evacuation:intermediate:10
+110,skilled_volunteer,True,unavailable,Sector 1,18.694971,74.042996,75.0,Search & Rescue:Urban Search & Rescue:beginner:6|Shelter & Food Management:Emergency Kitchen:expert:8
+111,citizen_volunteer,True,available,Sector 2,18.55299,73.706058,50.0,
+112,skilled_volunteer,True,available,Sector 3,18.597597,74.015719,50.0,Medical & First Aid:Trauma First Aid:advanced:3|Shelter & Food Management:Emergency Kitchen:expert:5
+113,skilled_volunteer,True,available,Sector 4,18.555092,73.959362,20.0,Psychological & Community Support:Community Evacuation:advanced:10
+114,citizen_volunteer,True,available,Sector 5,18.587835,73.885228,20.0,
+115,skilled_volunteer,True,busy,Sector 6,18.46108,73.874427,20.0,Psychological & Community Support:Psychological First Aid:beginner:10|Search & Rescue:Rope Rescue:intermediate:0
+116,skilled_volunteer,True,available,Sector 7,18.525041,73.857434,50.0,Firefighting & Hazard Control:Hazardous Materials:intermediate:1|Psychological & Community Support:Community Evacuation:intermediate:4|Search & Rescue:Swiftwater Rescue:advanced:1
+117,skilled_volunteer,True,available,Sector 8,18.156603,74.011647,10.0,"Medical & First Aid:CPR & AED:intermediate:12|Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:7"
+118,skilled_volunteer,True,available,Sector 9,18.881897,73.803496,75.0,Search & Rescue:Swiftwater Rescue:intermediate:8
+119,skilled_volunteer,False,available,Sector 10,18.920062,73.798125,20.0,"Firefighting & Hazard Control:Fire Suppression:intermediate:8|Technical, Electrical & Mechanics:Structural Shoring:beginner:6"
+120,citizen_volunteer,True,unavailable,Sector 11,18.286435,74.130121,50.0,
+121,skilled_volunteer,True,available,Sector 12,18.58358,73.812077,20.0,Logistics & Transportation:Supply Convoy:beginner:3|Communications & IT:Field Mesh Networking:intermediate:5
+122,skilled_volunteer,True,available,Sector 1,18.516283,73.582925,10.0,Medical & First Aid:Trauma First Aid:beginner:4|Psychological & Community Support:Community Evacuation:beginner:11
+123,skilled_volunteer,True,available,Sector 2,18.421788,74.048512,10.0,Shelter & Food Management:Emergency Kitchen:advanced:2|Communications & IT:Amateur Radio Ops:beginner:6|Firefighting & Hazard Control:Hazardous Materials:expert:1
+124,skilled_volunteer,True,available,Sector 3,18.549669,74.101709,10.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:0|Communications & IT:Field Mesh Networking:advanced:2"
+125,skilled_volunteer,True,busy,Sector 4,18.623794,73.981331,20.0,Search & Rescue:Swiftwater Rescue:intermediate:6|Firefighting & Hazard Control:Hazardous Materials:intermediate:4|Logistics & Transportation:Forklift Operations:beginner:4
+126,citizen_volunteer,True,available,Sector 5,18.888774,73.681199,20.0,
+127,skilled_volunteer,True,available,Sector 6,18.477506,74.19008,20.0,Medical & First Aid:Trauma First Aid:intermediate:2
+128,skilled_volunteer,True,unavailable,Sector 7,18.614411,73.947173,10.0,Search & Rescue:Urban Search & Rescue:expert:7|Communications & IT:Amateur Radio Ops:intermediate:0
+129,skilled_volunteer,True,available,Sector 8,18.672404,73.884854,35.0,"Psychological & Community Support:Community Evacuation:intermediate:1|Technical, Electrical & Mechanics:Structural Shoring:expert:0"
+130,skilled_volunteer,True,busy,Sector 9,18.382139,73.964227,75.0,Firefighting & Hazard Control:Fire Suppression:advanced:11|Shelter & Food Management:Mass Shelter Intake:advanced:3
+131,citizen_volunteer,True,available,Sector 10,18.427293,73.908967,10.0,
+132,skilled_volunteer,True,available,Sector 11,18.519395,73.721608,75.0,Medical & First Aid:CPR & AED:advanced:10|Logistics & Transportation:Forklift Operations:intermediate:11
+133,skilled_volunteer,True,unavailable,Sector 12,18.493982,74.148279,75.0,Search & Rescue:Urban Search & Rescue:intermediate:5|Shelter & Food Management:Mass Shelter Intake:intermediate:10
+134,skilled_volunteer,True,available,Sector 1,18.469179,73.942428,75.0,Firefighting & Hazard Control:Hazardous Materials:expert:1|Medical & First Aid:Trauma First Aid:expert:11|Search & Rescue:Rope Rescue:advanced:6
+135,skilled_volunteer,False,available,Sector 2,18.29323,73.770503,75.0,Logistics & Transportation:Supply Convoy:intermediate:12
+136,skilled_volunteer,True,available,Sector 3,18.400156,73.985789,75.0,Shelter & Food Management:Mass Shelter Intake:intermediate:1|Search & Rescue:Swiftwater Rescue:advanced:8
+137,skilled_volunteer,False,available,Sector 4,18.736913,73.579585,75.0,Medical & First Aid:Trauma First Aid:advanced:10|Firefighting & Hazard Control:Fire Suppression:expert:3
+138,skilled_volunteer,True,unavailable,Sector 5,18.547637,73.703138,35.0,Firefighting & Hazard Control:Hazardous Materials:expert:11|Logistics & Transportation:Supply Convoy:intermediate:5
+139,skilled_volunteer,True,available,Sector 6,18.287127,73.960573,35.0,Medical & First Aid:CPR & AED:intermediate:4
+140,citizen_volunteer,True,available,Sector 7,18.462685,73.374098,20.0,
+141,skilled_volunteer,True,available,Sector 8,18.498055,73.340726,50.0,Shelter & Food Management:Emergency Kitchen:beginner:11
+142,skilled_volunteer,True,available,Sector 9,18.738967,74.327732,50.0,"Medical & First Aid:Emergency Triage:intermediate:5|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:6"
+143,skilled_volunteer,True,available,Sector 10,18.358255,73.908583,35.0,Search & Rescue:Swiftwater Rescue:intermediate:1|Psychological & Community Support:Community Evacuation:intermediate:12
+144,citizen_volunteer,True,available,Sector 11,18.748578,73.944448,20.0,
+145,skilled_volunteer,True,available,Sector 12,18.594186,73.57211,35.0,Shelter & Food Management:Mass Shelter Intake:advanced:3|Logistics & Transportation:Supply Convoy:intermediate:4
+146,citizen_volunteer,False,unavailable,Sector 1,18.971385,73.634481,35.0,
+147,skilled_volunteer,True,available,Sector 2,18.550162,73.779004,35.0,"Medical & First Aid:Emergency Triage:intermediate:9|Psychological & Community Support:Psychological First Aid:beginner:8|Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:6"
+148,skilled_volunteer,True,available,Sector 3,19.017941,74.009573,20.0,Psychological & Community Support:Community Evacuation:expert:7|Logistics & Transportation:Forklift Operations:intermediate:3
+149,skilled_volunteer,False,unavailable,Sector 4,18.716771,73.820237,35.0,"Psychological & Community Support:Community Evacuation:intermediate:3|Search & Rescue:Rope Rescue:intermediate:5|Technical, Electrical & Mechanics:Structural Shoring:intermediate:2"
+150,skilled_volunteer,True,available,Sector 5,18.563021,73.830538,10.0,Logistics & Transportation:Supply Convoy:intermediate:9
+151,skilled_volunteer,True,busy,Sector 6,18.381336,73.744428,35.0,Search & Rescue:Rope Rescue:advanced:9
+152,citizen_volunteer,True,available,Sector 7,18.413654,74.134488,10.0,
+153,skilled_volunteer,True,unavailable,Sector 8,18.558757,73.902334,50.0,Logistics & Transportation:Supply Convoy:intermediate:3
+154,citizen_volunteer,False,available,Sector 9,18.627673,73.729557,35.0,
+155,citizen_volunteer,True,available,Sector 10,18.585993,73.873415,10.0,
+156,citizen_volunteer,True,unavailable,Sector 11,18.666643,73.861298,50.0,
+157,skilled_volunteer,True,available,Sector 12,18.583414,73.794824,20.0,Medical & First Aid:CPR & AED:advanced:11|Search & Rescue:Rope Rescue:intermediate:12
+158,citizen_volunteer,True,available,Sector 1,18.413746,73.444472,50.0,
+159,citizen_volunteer,True,available,Sector 2,18.789248,73.686396,20.0,
+160,skilled_volunteer,True,available,Sector 3,18.575809,74.044273,50.0,Logistics & Transportation:Supply Convoy:expert:9
+161,citizen_volunteer,True,busy,Sector 4,18.506343,73.900987,35.0,
+162,skilled_volunteer,True,unavailable,Sector 5,18.447758,73.984264,35.0,Medical & First Aid:Emergency Triage:advanced:12
+163,skilled_volunteer,True,unavailable,Sector 6,18.206299,73.999856,50.0,Search & Rescue:Rope Rescue:intermediate:2
+164,skilled_volunteer,False,busy,Sector 7,18.77897,73.768454,50.0,Search & Rescue:Urban Search & Rescue:expert:9|Firefighting & Hazard Control:Hazardous Materials:advanced:8
+165,citizen_volunteer,False,available,Sector 8,18.483665,73.879456,50.0,
+166,citizen_volunteer,True,available,Sector 9,18.263189,73.938338,20.0,
+167,citizen_volunteer,True,unavailable,Sector 10,18.461374,73.731546,35.0,
+168,skilled_volunteer,True,available,Sector 11,18.581393,74.120289,35.0,Communications & IT:Amateur Radio Ops:beginner:5|Firefighting & Hazard Control:Fire Suppression:intermediate:9
+169,citizen_volunteer,True,available,Sector 12,18.555138,74.001243,50.0,
+170,citizen_volunteer,True,available,Sector 1,18.589945,74.166025,20.0,
+171,skilled_volunteer,True,busy,Sector 2,18.757895,73.743809,20.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:8|Shelter & Food Management:Emergency Kitchen:intermediate:5|Communications & IT:Amateur Radio Ops:intermediate:0"
+172,skilled_volunteer,True,available,Sector 3,18.7588,73.75694,35.0,Medical & First Aid:Emergency Triage:advanced:10|Communications & IT:Amateur Radio Ops:beginner:3
+173,citizen_volunteer,True,available,Sector 4,18.491347,74.068935,10.0,
+174,citizen_volunteer,True,busy,Sector 5,18.571145,73.679935,50.0,
+175,skilled_volunteer,False,busy,Sector 6,18.238538,73.685451,10.0,Communications & IT:Field Mesh Networking:intermediate:10|Logistics & Transportation:Supply Convoy:intermediate:2
+176,skilled_volunteer,True,available,Sector 7,18.640518,73.75252,50.0,Communications & IT:Field Mesh Networking:beginner:9|Medical & First Aid:Trauma First Aid:beginner:10
+177,skilled_volunteer,True,available,Sector 8,18.519737,73.870921,35.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:9|Medical & First Aid:Emergency Triage:intermediate:3"
+178,skilled_volunteer,True,available,Sector 9,18.599326,74.094763,20.0,Firefighting & Hazard Control:Fire Suppression:intermediate:1|Psychological & Community Support:Psychological First Aid:intermediate:2
+179,skilled_volunteer,True,available,Sector 10,18.483794,73.818412,35.0,Shelter & Food Management:Mass Shelter Intake:intermediate:1|Search & Rescue:Rope Rescue:beginner:0|Communications & IT:Amateur Radio Ops:advanced:8
+180,skilled_volunteer,True,available,Sector 11,18.768566,73.732471,20.0,"Shelter & Food Management:Emergency Kitchen:intermediate:8|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:10"
+181,skilled_volunteer,True,available,Sector 12,18.368123,73.932274,75.0,"Firefighting & Hazard Control:Hazardous Materials:intermediate:3|Technical, Electrical & Mechanics:Structural Shoring:beginner:11"
+182,citizen_volunteer,True,unavailable,Sector 1,18.524284,73.790952,20.0,
+183,skilled_volunteer,True,busy,Sector 2,18.52065,74.063587,50.0,"Logistics & Transportation:Forklift Operations:expert:6|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:9"
+184,skilled_volunteer,True,available,Sector 3,18.549359,73.646304,75.0,"Shelter & Food Management:Mass Shelter Intake:advanced:2|Firefighting & Hazard Control:Fire Suppression:advanced:9|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:8"
+185,skilled_volunteer,True,available,Sector 4,18.415227,73.632562,35.0,"Search & Rescue:Urban Search & Rescue:advanced:12|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:9"
+186,citizen_volunteer,True,available,Sector 5,18.584534,73.624609,50.0,
+187,skilled_volunteer,True,busy,Sector 6,18.676023,74.067458,50.0,Medical & First Aid:Emergency Triage:advanced:11
+188,skilled_volunteer,True,available,Sector 7,18.639158,73.72604,35.0,Logistics & Transportation:Forklift Operations:advanced:4|Shelter & Food Management:Emergency Kitchen:expert:8
+189,citizen_volunteer,True,available,Sector 8,18.506074,73.970143,50.0,
+190,citizen_volunteer,True,available,Sector 9,18.544261,73.840395,50.0,
+191,skilled_volunteer,True,unavailable,Sector 10,18.61284,74.243438,10.0,Search & Rescue:Urban Search & Rescue:advanced:8|Medical & First Aid:Trauma First Aid:intermediate:4|Firefighting & Hazard Control:Fire Suppression:advanced:4
+192,skilled_volunteer,True,busy,Sector 11,18.483205,73.451813,50.0,Medical & First Aid:CPR & AED:advanced:11|Search & Rescue:Swiftwater Rescue:advanced:11|Psychological & Community Support:Psychological First Aid:advanced:12
+193,skilled_volunteer,True,available,Sector 12,18.839514,73.638577,50.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:7|Communications & IT:Field Mesh Networking:intermediate:7"
+194,skilled_volunteer,True,available,Sector 1,18.572493,73.814128,35.0,Shelter & Food Management:Mass Shelter Intake:intermediate:10
+195,skilled_volunteer,True,available,Sector 2,18.807662,73.844311,75.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:beginner:0"
+196,skilled_volunteer,True,available,Sector 3,18.327967,73.562362,20.0,Shelter & Food Management:Emergency Kitchen:advanced:0
+197,skilled_volunteer,True,available,Sector 4,18.678126,73.927075,75.0,Medical & First Aid:Trauma First Aid:intermediate:5|Firefighting & Hazard Control:Fire Suppression:intermediate:9|Psychological & Community Support:Psychological First Aid:intermediate:5
+198,skilled_volunteer,True,available,Sector 5,18.771235,73.97219,50.0,Search & Rescue:Urban Search & Rescue:advanced:1|Logistics & Transportation:Supply Convoy:advanced:2
+199,skilled_volunteer,True,available,Sector 6,18.60873,73.846881,35.0,Search & Rescue:Rope Rescue:beginner:12|Communications & IT:Field Mesh Networking:intermediate:2|Psychological & Community Support:Community Evacuation:beginner:1
+200,skilled_volunteer,False,available,Sector 7,18.668311,73.527857,50.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:1|Communications & IT:Amateur Radio Ops:expert:9"
+201,citizen_volunteer,False,available,Sector 8,18.603737,73.880457,75.0,
+202,citizen_volunteer,True,available,Sector 9,18.561168,73.784607,75.0,
+203,citizen_volunteer,True,available,Sector 10,18.259894,73.551295,10.0,
+204,skilled_volunteer,True,busy,Sector 11,18.692956,74.031652,35.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:7|Firefighting & Hazard Control:Hazardous Materials:beginner:0"
+205,skilled_volunteer,True,available,Sector 12,18.391407,73.918549,20.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:3|Firefighting & Hazard Control:Hazardous Materials:beginner:0"
+206,skilled_volunteer,True,available,Sector 1,18.539294,74.009803,35.0,"Shelter & Food Management:Emergency Kitchen:intermediate:3|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:4|Communications & IT:Amateur Radio Ops:expert:7"
+207,skilled_volunteer,True,busy,Sector 2,17.96224,74.013041,75.0,Medical & First Aid:Emergency Triage:advanced:12|Firefighting & Hazard Control:Fire Suppression:intermediate:12|Communications & IT:Amateur Radio Ops:intermediate:0
+208,citizen_volunteer,True,busy,Sector 3,18.620046,73.867496,20.0,
+209,citizen_volunteer,True,unavailable,Sector 4,18.638597,73.861682,20.0,
+210,citizen_volunteer,True,busy,Sector 5,18.591791,73.736934,35.0,
+211,citizen_volunteer,True,available,Sector 6,18.56971,74.019809,10.0,
+212,skilled_volunteer,False,available,Sector 7,18.783535,73.624113,75.0,Shelter & Food Management:Emergency Kitchen:intermediate:12|Psychological & Community Support:Psychological First Aid:expert:5|Medical & First Aid:Trauma First Aid:expert:1
+213,skilled_volunteer,True,available,Sector 8,18.264605,73.600295,50.0,Psychological & Community Support:Community Evacuation:intermediate:2|Shelter & Food Management:Emergency Kitchen:beginner:8
+214,skilled_volunteer,True,available,Sector 9,18.518021,73.827267,50.0,Psychological & Community Support:Psychological First Aid:intermediate:0|Search & Rescue:Swiftwater Rescue:advanced:5|Firefighting & Hazard Control:Hazardous Materials:advanced:2
+215,citizen_volunteer,True,available,Sector 10,18.345218,73.794639,50.0,
+216,skilled_volunteer,False,available,Sector 11,18.259605,74.045327,75.0,Shelter & Food Management:Emergency Kitchen:expert:7|Psychological & Community Support:Psychological First Aid:beginner:0|Communications & IT:Field Mesh Networking:advanced:10
+217,citizen_volunteer,True,busy,Sector 12,18.680547,74.070671,50.0,
+218,skilled_volunteer,True,available,Sector 1,18.305353,73.906966,35.0,Search & Rescue:Rope Rescue:intermediate:9|Psychological & Community Support:Psychological First Aid:intermediate:7
+219,skilled_volunteer,True,available,Sector 2,18.774732,74.192299,20.0,Shelter & Food Management:Mass Shelter Intake:expert:3
+220,citizen_volunteer,True,available,Sector 3,18.236541,73.871526,50.0,
+221,skilled_volunteer,True,unavailable,Sector 4,18.401476,73.764615,10.0,Communications & IT:Amateur Radio Ops:advanced:4|Firefighting & Hazard Control:Fire Suppression:intermediate:7
+222,skilled_volunteer,False,available,Sector 5,18.735002,73.952366,35.0,"Medical & First Aid:Trauma First Aid:expert:0|Technical, Electrical & Mechanics:Structural Shoring:advanced:10"
+223,citizen_volunteer,True,available,Sector 6,18.551469,73.997614,75.0,
+224,skilled_volunteer,True,available,Sector 7,18.455852,73.858266,75.0,Psychological & Community Support:Psychological First Aid:expert:7|Communications & IT:Amateur Radio Ops:beginner:3|Shelter & Food Management:Mass Shelter Intake:intermediate:3
+225,skilled_volunteer,True,available,Sector 8,18.592353,73.652454,35.0,Psychological & Community Support:Community Evacuation:beginner:7
+226,skilled_volunteer,True,available,Sector 9,18.632908,73.864763,10.0,"Medical & First Aid:Emergency Triage:intermediate:2|Technical, Electrical & Mechanics:Emergency Generator Repair:beginner:0|Psychological & Community Support:Community Evacuation:advanced:4"
+227,citizen_volunteer,True,available,Sector 10,18.716347,73.953229,50.0,
+228,skilled_volunteer,True,available,Sector 11,18.654103,74.011611,20.0,Logistics & Transportation:Forklift Operations:intermediate:12
+229,citizen_volunteer,True,available,Sector 12,18.546007,73.907223,50.0,
+230,citizen_volunteer,True,available,Sector 1,18.552724,73.916072,75.0,
+231,citizen_volunteer,True,busy,Sector 2,18.616463,73.859999,10.0,
+232,skilled_volunteer,True,unavailable,Sector 3,18.603849,73.764775,10.0,Medical & First Aid:Trauma First Aid:expert:4
+233,skilled_volunteer,True,available,Sector 4,18.564861,73.845047,10.0,Psychological & Community Support:Psychological First Aid:beginner:10|Firefighting & Hazard Control:Fire Suppression:expert:3
+234,citizen_volunteer,True,available,Sector 5,18.700769,73.884197,50.0,
+235,citizen_volunteer,True,available,Sector 6,18.526224,74.093819,35.0,
+236,skilled_volunteer,True,available,Sector 7,18.652792,73.967994,35.0,Firefighting & Hazard Control:Fire Suppression:beginner:5|Logistics & Transportation:Forklift Operations:advanced:10
+237,skilled_volunteer,True,available,Sector 8,18.307725,73.793715,20.0,Medical & First Aid:CPR & AED:advanced:10|Psychological & Community Support:Community Evacuation:intermediate:3
+238,skilled_volunteer,False,unavailable,Sector 9,18.574326,73.808686,75.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:7"
+239,skilled_volunteer,True,available,Sector 10,18.708971,73.689823,20.0,"Communications & IT:Field Mesh Networking:expert:8|Technical, Electrical & Mechanics:Emergency Generator Repair:beginner:1"
+240,skilled_volunteer,True,available,Sector 11,18.573111,74.046039,10.0,"Firefighting & Hazard Control:Fire Suppression:intermediate:2|Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:0"
+241,skilled_volunteer,True,available,Sector 12,18.552721,74.143535,20.0,Psychological & Community Support:Community Evacuation:advanced:6|Shelter & Food Management:Emergency Kitchen:beginner:3|Search & Rescue:Swiftwater Rescue:expert:5
+242,skilled_volunteer,True,available,Sector 1,18.541254,73.716461,20.0,Firefighting & Hazard Control:Hazardous Materials:intermediate:6|Medical & First Aid:Trauma First Aid:intermediate:3
+243,citizen_volunteer,True,available,Sector 2,18.54111,73.924587,75.0,
+244,skilled_volunteer,True,available,Sector 3,18.408252,73.954656,35.0,Logistics & Transportation:Forklift Operations:intermediate:6|Communications & IT:Field Mesh Networking:beginner:8
+245,skilled_volunteer,True,available,Sector 4,18.348136,73.825609,50.0,Psychological & Community Support:Psychological First Aid:advanced:11|Communications & IT:Amateur Radio Ops:expert:11
+246,skilled_volunteer,True,available,Sector 5,17.795901,73.942985,50.0,Logistics & Transportation:Forklift Operations:advanced:8|Firefighting & Hazard Control:Fire Suppression:advanced:1
+247,skilled_volunteer,True,available,Sector 6,18.406731,74.014859,75.0,Medical & First Aid:Emergency Triage:beginner:4|Communications & IT:Field Mesh Networking:advanced:9|Firefighting & Hazard Control:Hazardous Materials:intermediate:12
+248,skilled_volunteer,True,available,Sector 7,18.536662,73.89367,75.0,Shelter & Food Management:Mass Shelter Intake:advanced:5
+249,citizen_volunteer,True,available,Sector 8,18.51116,73.937987,75.0,
+250,skilled_volunteer,True,available,Sector 9,18.426014,73.960255,50.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:3"
+251,skilled_volunteer,True,available,Sector 10,18.437161,73.817127,20.0,Logistics & Transportation:Forklift Operations:intermediate:12|Communications & IT:Amateur Radio Ops:intermediate:7
+252,skilled_volunteer,True,available,Sector 11,18.422057,73.850182,35.0,Medical & First Aid:Trauma First Aid:beginner:5|Logistics & Transportation:Supply Convoy:intermediate:2
+253,citizen_volunteer,True,available,Sector 12,18.68864,74.047938,50.0,
+254,skilled_volunteer,True,busy,Sector 1,18.308505,73.923629,50.0,Logistics & Transportation:Forklift Operations:intermediate:7|Medical & First Aid:Trauma First Aid:advanced:6|Shelter & Food Management:Emergency Kitchen:intermediate:5
+255,skilled_volunteer,True,available,Sector 2,18.584794,73.804812,10.0,Search & Rescue:Swiftwater Rescue:advanced:9|Firefighting & Hazard Control:Hazardous Materials:intermediate:11
+256,citizen_volunteer,True,available,Sector 3,18.59511,73.972607,20.0,
+257,citizen_volunteer,True,available,Sector 4,18.472503,73.598148,35.0,
+258,skilled_volunteer,True,available,Sector 5,18.838421,73.966465,20.0,Psychological & Community Support:Community Evacuation:intermediate:11|Medical & First Aid:CPR & AED:beginner:4
+259,citizen_volunteer,False,available,Sector 6,18.851747,73.986753,75.0,
+260,skilled_volunteer,True,available,Sector 7,18.590267,74.031999,75.0,Communications & IT:Field Mesh Networking:intermediate:5
+261,skilled_volunteer,True,available,Sector 8,18.699909,73.82868,20.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:1|Search & Rescue:Urban Search & Rescue:intermediate:6|Logistics & Transportation:Supply Convoy:intermediate:6"
+262,citizen_volunteer,True,available,Sector 9,18.368827,73.698772,35.0,
+263,skilled_volunteer,True,available,Sector 10,18.307704,73.949687,75.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:5|Communications & IT:Field Mesh Networking:intermediate:2"
+264,skilled_volunteer,True,available,Sector 11,18.878891,74.56332,35.0,Search & Rescue:Urban Search & Rescue:beginner:3|Shelter & Food Management:Emergency Kitchen:expert:9
+265,citizen_volunteer,False,busy,Sector 12,18.549866,74.024553,20.0,
+266,skilled_volunteer,True,available,Sector 1,18.847337,73.893666,35.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:expert:3|Search & Rescue:Swiftwater Rescue:advanced:0"
+267,citizen_volunteer,True,busy,Sector 2,18.747445,73.964861,20.0,
+268,skilled_volunteer,False,unavailable,Sector 3,18.301986,73.932964,20.0,Logistics & Transportation:Supply Convoy:advanced:2
+269,skilled_volunteer,True,available,Sector 4,18.531628,73.823905,35.0,"Shelter & Food Management:Emergency Kitchen:expert:7|Technical, Electrical & Mechanics:Structural Shoring:expert:12"
+270,skilled_volunteer,True,available,Sector 5,18.73568,74.089276,35.0,Shelter & Food Management:Emergency Kitchen:advanced:4
+271,skilled_volunteer,True,available,Sector 6,18.43828,73.771537,10.0,Logistics & Transportation:Forklift Operations:beginner:1|Firefighting & Hazard Control:Hazardous Materials:intermediate:0
+272,skilled_volunteer,True,available,Sector 7,18.639135,73.543125,75.0,Search & Rescue:Swiftwater Rescue:intermediate:5|Medical & First Aid:Trauma First Aid:advanced:9
+273,skilled_volunteer,True,available,Sector 8,18.77973,73.459558,35.0,Firefighting & Hazard Control:Fire Suppression:advanced:11|Shelter & Food Management:Emergency Kitchen:beginner:10|Communications & IT:Field Mesh Networking:advanced:7
+274,citizen_volunteer,True,available,Sector 9,18.270723,73.732883,20.0,
+275,skilled_volunteer,True,busy,Sector 10,18.392786,73.981021,10.0,Medical & First Aid:Trauma First Aid:advanced:10
+276,skilled_volunteer,True,available,Sector 11,18.217409,73.893901,50.0,Logistics & Transportation:Supply Convoy:beginner:6
+277,citizen_volunteer,True,available,Sector 12,18.436765,73.836354,35.0,
+278,skilled_volunteer,True,available,Sector 1,18.587096,73.666266,20.0,Communications & IT:Amateur Radio Ops:advanced:9|Shelter & Food Management:Emergency Kitchen:intermediate:1
+279,skilled_volunteer,True,available,Sector 2,18.368893,74.036351,20.0,"Technical, Electrical & Mechanics:Structural Shoring:expert:0"
+280,citizen_volunteer,True,unavailable,Sector 3,18.557649,73.602783,50.0,
+281,skilled_volunteer,True,available,Sector 4,18.684004,73.53834,50.0,Psychological & Community Support:Community Evacuation:expert:0|Firefighting & Hazard Control:Fire Suppression:beginner:7
+282,skilled_volunteer,True,available,Sector 5,18.68545,73.748834,10.0,Medical & First Aid:Emergency Triage:beginner:2|Psychological & Community Support:Psychological First Aid:intermediate:6
+283,citizen_volunteer,True,available,Sector 6,18.699548,73.869296,50.0,
+284,citizen_volunteer,True,unavailable,Sector 7,18.589488,73.804074,35.0,
+285,skilled_volunteer,True,available,Sector 8,18.390268,74.1704,75.0,Logistics & Transportation:Forklift Operations:advanced:11|Communications & IT:Amateur Radio Ops:beginner:7
+286,skilled_volunteer,True,available,Sector 9,18.683679,73.423891,50.0,Communications & IT:Field Mesh Networking:intermediate:12
+287,citizen_volunteer,True,busy,Sector 10,18.51936,74.061617,75.0,
+288,skilled_volunteer,True,unavailable,Sector 11,18.676901,73.976738,20.0,Psychological & Community Support:Community Evacuation:intermediate:11
+289,skilled_volunteer,True,unavailable,Sector 12,18.624265,73.769333,50.0,Psychological & Community Support:Community Evacuation:beginner:4|Firefighting & Hazard Control:Fire Suppression:expert:2|Communications & IT:Field Mesh Networking:intermediate:2
+290,skilled_volunteer,True,available,Sector 1,18.486222,73.797641,10.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:8|Communications & IT:Field Mesh Networking:intermediate:4"
+291,skilled_volunteer,True,busy,Sector 2,18.21476,73.963895,35.0,Psychological & Community Support:Community Evacuation:advanced:0
+292,skilled_volunteer,True,available,Sector 3,18.400343,73.917388,20.0,Medical & First Aid:CPR & AED:beginner:10
+293,skilled_volunteer,True,unavailable,Sector 4,18.384121,74.175302,50.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:beginner:8|Logistics & Transportation:Forklift Operations:intermediate:11"
+294,citizen_volunteer,True,available,Sector 5,18.369263,73.831801,35.0,
+295,citizen_volunteer,True,available,Sector 6,18.391047,73.78632,10.0,
+296,citizen_volunteer,True,available,Sector 7,18.64819,74.003101,20.0,
+297,skilled_volunteer,True,busy,Sector 8,18.968881,73.952972,50.0,Medical & First Aid:Emergency Triage:intermediate:8
+298,skilled_volunteer,True,available,Sector 9,18.367505,73.867518,50.0,Logistics & Transportation:Supply Convoy:advanced:4
+299,skilled_volunteer,True,available,Sector 10,18.647698,73.994291,75.0,"Communications & IT:Amateur Radio Ops:beginner:3|Shelter & Food Management:Mass Shelter Intake:advanced:7|Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:12"
+300,citizen_volunteer,False,available,Sector 11,18.342899,73.960824,75.0,
+301,skilled_volunteer,True,unavailable,Sector 12,18.458223,73.817507,75.0,Medical & First Aid:Trauma First Aid:advanced:7|Psychological & Community Support:Psychological First Aid:intermediate:12
+302,skilled_volunteer,True,busy,Sector 1,18.24582,73.754278,20.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:0|Medical & First Aid:Trauma First Aid:advanced:12"
+303,skilled_volunteer,True,busy,Sector 2,18.737715,73.862221,10.0,Shelter & Food Management:Emergency Kitchen:expert:1
+304,citizen_volunteer,True,available,Sector 3,18.155208,74.185345,50.0,
+305,citizen_volunteer,True,available,Sector 4,18.524121,73.900596,35.0,
+306,skilled_volunteer,True,busy,Sector 5,18.700624,73.744612,20.0,Search & Rescue:Rope Rescue:expert:10|Logistics & Transportation:Supply Convoy:advanced:4|Psychological & Community Support:Community Evacuation:advanced:9
+307,skilled_volunteer,True,available,Sector 6,18.540884,74.189649,20.0,Medical & First Aid:CPR & AED:intermediate:2
+308,skilled_volunteer,True,available,Sector 7,18.518539,73.543792,50.0,Logistics & Transportation:Forklift Operations:advanced:8|Psychological & Community Support:Community Evacuation:beginner:0|Shelter & Food Management:Emergency Kitchen:advanced:2
+309,skilled_volunteer,True,available,Sector 8,18.494256,73.997848,35.0,Shelter & Food Management:Emergency Kitchen:intermediate:3|Search & Rescue:Swiftwater Rescue:advanced:12|Medical & First Aid:Trauma First Aid:beginner:2
+310,citizen_volunteer,True,busy,Sector 9,18.473798,73.538973,35.0,
+311,skilled_volunteer,False,available,Sector 10,17.895329,74.038951,35.0,Medical & First Aid:Trauma First Aid:advanced:10
+312,citizen_volunteer,True,unavailable,Sector 11,18.515739,73.325112,35.0,
+313,skilled_volunteer,True,available,Sector 12,18.439721,73.700177,50.0,"Technical, Electrical & Mechanics:Structural Shoring:expert:3|Shelter & Food Management:Emergency Kitchen:advanced:10"
+314,skilled_volunteer,True,busy,Sector 1,18.353578,73.557758,10.0,Search & Rescue:Swiftwater Rescue:advanced:12|Logistics & Transportation:Supply Convoy:intermediate:12
+315,skilled_volunteer,True,unavailable,Sector 2,18.679386,73.890115,20.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:4|Shelter & Food Management:Mass Shelter Intake:intermediate:2"
+316,skilled_volunteer,True,available,Sector 3,18.772273,73.184958,50.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:7|Communications & IT:Field Mesh Networking:beginner:7"
+317,skilled_volunteer,True,available,Sector 4,18.733334,73.943398,50.0,Medical & First Aid:Trauma First Aid:advanced:2|Shelter & Food Management:Mass Shelter Intake:intermediate:4
+318,citizen_volunteer,True,unavailable,Sector 5,18.666704,73.850143,50.0,
+319,skilled_volunteer,True,busy,Sector 6,18.519324,74.050342,75.0,Shelter & Food Management:Emergency Kitchen:expert:3
+320,skilled_volunteer,True,available,Sector 7,18.374101,74.026983,75.0,Communications & IT:Field Mesh Networking:advanced:0|Search & Rescue:Swiftwater Rescue:intermediate:0|Firefighting & Hazard Control:Fire Suppression:advanced:5
+321,skilled_volunteer,True,unavailable,Sector 8,18.468429,73.798873,20.0,Communications & IT:Amateur Radio Ops:intermediate:3|Medical & First Aid:CPR & AED:beginner:0
+322,skilled_volunteer,False,busy,Sector 9,18.506803,74.040381,10.0,Medical & First Aid:CPR & AED:intermediate:0|Firefighting & Hazard Control:Hazardous Materials:advanced:7
+323,skilled_volunteer,True,available,Sector 10,18.440318,73.433151,75.0,Firefighting & Hazard Control:Hazardous Materials:intermediate:6
+324,skilled_volunteer,True,available,Sector 11,18.354389,73.855516,50.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:12"
+325,skilled_volunteer,True,busy,Sector 12,18.527465,73.920536,75.0,Psychological & Community Support:Psychological First Aid:advanced:3|Search & Rescue:Urban Search & Rescue:advanced:9
+326,skilled_volunteer,True,available,Sector 1,18.619876,73.784575,35.0,Medical & First Aid:Trauma First Aid:expert:11|Logistics & Transportation:Forklift Operations:advanced:1
+327,citizen_volunteer,True,available,Sector 2,18.146138,73.914755,10.0,
+328,citizen_volunteer,True,unavailable,Sector 3,18.418602,73.819357,35.0,
+329,skilled_volunteer,True,busy,Sector 4,18.495035,73.959012,35.0,Shelter & Food Management:Mass Shelter Intake:intermediate:5|Medical & First Aid:Trauma First Aid:advanced:0
+330,skilled_volunteer,True,available,Sector 5,18.427175,74.040613,10.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:12|Communications & IT:Field Mesh Networking:intermediate:6"
+331,skilled_volunteer,True,available,Sector 6,18.570589,73.97521,75.0,Logistics & Transportation:Supply Convoy:advanced:10|Psychological & Community Support:Community Evacuation:expert:4|Medical & First Aid:CPR & AED:intermediate:11
+332,citizen_volunteer,True,available,Sector 7,18.602873,74.357691,10.0,
+333,skilled_volunteer,True,busy,Sector 8,18.778396,73.877049,50.0,Shelter & Food Management:Mass Shelter Intake:expert:1|Psychological & Community Support:Psychological First Aid:advanced:3|Medical & First Aid:CPR & AED:advanced:12
+334,skilled_volunteer,True,available,Sector 9,18.165625,73.627449,75.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:expert:10|Psychological & Community Support:Psychological First Aid:intermediate:4"
+335,skilled_volunteer,True,available,Sector 10,18.787226,73.950606,35.0,Communications & IT:Amateur Radio Ops:intermediate:0|Firefighting & Hazard Control:Hazardous Materials:intermediate:12|Search & Rescue:Swiftwater Rescue:expert:4
+336,citizen_volunteer,True,available,Sector 11,18.460843,73.614541,35.0,
+337,skilled_volunteer,True,available,Sector 12,18.600997,73.930149,50.0,Medical & First Aid:Trauma First Aid:expert:1|Logistics & Transportation:Supply Convoy:expert:0
+338,citizen_volunteer,True,available,Sector 1,18.512133,73.827516,10.0,
+339,citizen_volunteer,True,available,Sector 2,18.535639,73.920245,50.0,
+340,citizen_volunteer,True,unavailable,Sector 3,18.327315,73.691553,20.0,
+341,skilled_volunteer,True,unavailable,Sector 4,18.454197,73.507946,20.0,Search & Rescue:Swiftwater Rescue:advanced:5|Logistics & Transportation:Forklift Operations:beginner:7
+342,citizen_volunteer,True,available,Sector 5,18.540592,73.596516,35.0,
+343,skilled_volunteer,True,available,Sector 6,18.346203,73.905366,75.0,"Communications & IT:Amateur Radio Ops:advanced:6|Technical, Electrical & Mechanics:Structural Shoring:intermediate:0"
+344,citizen_volunteer,True,available,Sector 7,18.647224,73.825982,75.0,
+345,skilled_volunteer,True,busy,Sector 8,18.159402,74.159229,75.0,Logistics & Transportation:Forklift Operations:advanced:9|Communications & IT:Field Mesh Networking:expert:12|Medical & First Aid:CPR & AED:intermediate:7
+346,skilled_volunteer,True,available,Sector 9,18.438383,73.669449,10.0,Firefighting & Hazard Control:Hazardous Materials:intermediate:11
+347,skilled_volunteer,True,available,Sector 10,18.520648,73.721019,10.0,Medical & First Aid:Trauma First Aid:intermediate:1
+348,skilled_volunteer,True,busy,Sector 11,18.547575,73.641565,75.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:0|Search & Rescue:Urban Search & Rescue:intermediate:1|Logistics & Transportation:Forklift Operations:advanced:3"
+349,skilled_volunteer,True,available,Sector 12,18.452578,73.784469,75.0,Shelter & Food Management:Emergency Kitchen:expert:11|Search & Rescue:Rope Rescue:intermediate:2
+350,citizen_volunteer,True,busy,Sector 1,18.710089,73.846379,35.0,
+351,skilled_volunteer,True,available,Sector 2,18.382905,74.18302,75.0,"Communications & IT:Field Mesh Networking:expert:1|Technical, Electrical & Mechanics:Structural Shoring:intermediate:6"
+352,citizen_volunteer,True,available,Sector 3,18.484355,73.97159,10.0,
+353,skilled_volunteer,True,available,Sector 4,18.620987,73.644336,50.0,Search & Rescue:Urban Search & Rescue:beginner:5
+354,skilled_volunteer,True,available,Sector 5,18.416663,73.669503,10.0,Communications & IT:Field Mesh Networking:intermediate:11|Search & Rescue:Rope Rescue:advanced:8
+355,citizen_volunteer,True,unavailable,Sector 6,18.458513,73.562027,35.0,
+356,skilled_volunteer,True,unavailable,Sector 7,18.523908,73.829675,75.0,Shelter & Food Management:Mass Shelter Intake:intermediate:4
+357,citizen_volunteer,True,available,Sector 8,18.446065,73.960385,75.0,
+358,citizen_volunteer,True,available,Sector 9,18.24929,73.66171,50.0,
+359,skilled_volunteer,True,available,Sector 10,18.457386,73.911631,35.0,Medical & First Aid:Trauma First Aid:intermediate:8|Logistics & Transportation:Supply Convoy:advanced:11
+360,citizen_volunteer,True,available,Sector 11,18.563111,73.80794,75.0,
+361,skilled_volunteer,True,available,Sector 12,18.519545,73.768861,20.0,"Communications & IT:Field Mesh Networking:beginner:4|Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:2"
+362,skilled_volunteer,True,available,Sector 1,18.66173,74.041038,20.0,Medical & First Aid:Trauma First Aid:beginner:0|Psychological & Community Support:Community Evacuation:advanced:8
+363,skilled_volunteer,True,available,Sector 2,18.355741,74.11206,35.0,"Logistics & Transportation:Supply Convoy:beginner:1|Communications & IT:Field Mesh Networking:expert:12|Technical, Electrical & Mechanics:Structural Shoring:advanced:5"
+364,skilled_volunteer,True,busy,Sector 3,18.519167,73.84662,35.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:7|Psychological & Community Support:Community Evacuation:intermediate:1"
+365,citizen_volunteer,True,available,Sector 4,18.323084,73.89257,10.0,
+366,citizen_volunteer,True,available,Sector 5,18.689445,74.255262,20.0,
+367,skilled_volunteer,True,available,Sector 6,18.299096,73.822534,35.0,Medical & First Aid:CPR & AED:intermediate:8|Firefighting & Hazard Control:Hazardous Materials:intermediate:8
+368,skilled_volunteer,True,available,Sector 7,18.440628,73.743455,50.0,Psychological & Community Support:Community Evacuation:intermediate:2|Logistics & Transportation:Forklift Operations:intermediate:6
+369,skilled_volunteer,True,available,Sector 8,18.410412,73.557744,75.0,Psychological & Community Support:Community Evacuation:advanced:7|Search & Rescue:Rope Rescue:advanced:10|Logistics & Transportation:Forklift Operations:advanced:8
+370,skilled_volunteer,True,available,Sector 9,18.452086,73.649203,10.0,Shelter & Food Management:Mass Shelter Intake:expert:10|Communications & IT:Field Mesh Networking:advanced:11|Search & Rescue:Urban Search & Rescue:beginner:9
+371,skilled_volunteer,True,available,Sector 10,18.607337,73.90722,35.0,Medical & First Aid:Trauma First Aid:expert:0|Shelter & Food Management:Emergency Kitchen:expert:12
+372,citizen_volunteer,True,available,Sector 11,18.549679,73.709104,20.0,
+373,citizen_volunteer,True,available,Sector 12,18.545749,74.124544,75.0,
+374,skilled_volunteer,False,available,Sector 1,18.378989,73.864279,75.0,Firefighting & Hazard Control:Hazardous Materials:advanced:0|Communications & IT:Field Mesh Networking:intermediate:8|Search & Rescue:Urban Search & Rescue:intermediate:11
+375,skilled_volunteer,True,busy,Sector 2,18.767886,73.919371,75.0,Search & Rescue:Urban Search & Rescue:expert:9|Shelter & Food Management:Emergency Kitchen:advanced:8
+376,citizen_volunteer,True,available,Sector 3,18.539869,73.815804,35.0,
+377,skilled_volunteer,True,unavailable,Sector 4,18.327382,74.001817,35.0,Medical & First Aid:Trauma First Aid:intermediate:2|Search & Rescue:Urban Search & Rescue:intermediate:9|Shelter & Food Management:Emergency Kitchen:advanced:1
+378,citizen_volunteer,True,available,Sector 5,18.653454,73.802555,75.0,
+379,citizen_volunteer,True,unavailable,Sector 6,18.570589,73.930567,75.0,
+380,citizen_volunteer,True,available,Sector 7,18.362506,74.061117,10.0,
+381,citizen_volunteer,True,available,Sector 8,18.813603,73.796158,50.0,
+382,skilled_volunteer,True,unavailable,Sector 9,18.609727,73.769432,10.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:11|Psychological & Community Support:Psychological First Aid:intermediate:8|Medical & First Aid:Trauma First Aid:beginner:1"
+383,citizen_volunteer,True,available,Sector 10,18.677892,73.977455,10.0,
+384,skilled_volunteer,True,unavailable,Sector 11,18.404803,73.702356,20.0,"Shelter & Food Management:Emergency Kitchen:advanced:12|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:12"
+385,skilled_volunteer,False,available,Sector 12,18.341637,73.913385,10.0,Firefighting & Hazard Control:Fire Suppression:beginner:7|Logistics & Transportation:Supply Convoy:beginner:10|Communications & IT:Amateur Radio Ops:advanced:5
+386,skilled_volunteer,True,available,Sector 1,18.801264,73.89364,35.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:4|Medical & First Aid:Trauma First Aid:advanced:6"
+387,skilled_volunteer,True,available,Sector 2,18.579003,73.534424,10.0,Medical & First Aid:Trauma First Aid:intermediate:2|Search & Rescue:Urban Search & Rescue:intermediate:4|Psychological & Community Support:Community Evacuation:advanced:4
+388,skilled_volunteer,False,available,Sector 3,18.412961,73.503278,35.0,Search & Rescue:Rope Rescue:expert:7
+389,skilled_volunteer,True,available,Sector 4,18.859766,73.449205,50.0,Firefighting & Hazard Control:Fire Suppression:expert:4|Communications & IT:Amateur Radio Ops:expert:5|Psychological & Community Support:Community Evacuation:expert:12
+390,skilled_volunteer,False,available,Sector 5,18.645305,74.024374,75.0,Firefighting & Hazard Control:Hazardous Materials:beginner:10|Communications & IT:Amateur Radio Ops:intermediate:9
+391,skilled_volunteer,False,available,Sector 6,18.670432,73.724021,35.0,Search & Rescue:Urban Search & Rescue:intermediate:4|Shelter & Food Management:Mass Shelter Intake:intermediate:11
+392,skilled_volunteer,True,available,Sector 7,18.269912,73.663261,20.0,"Medical & First Aid:Trauma First Aid:advanced:12|Technical, Electrical & Mechanics:Structural Shoring:intermediate:10"
+393,skilled_volunteer,True,available,Sector 8,18.572329,73.996234,10.0,Firefighting & Hazard Control:Fire Suppression:expert:10
+394,citizen_volunteer,True,unavailable,Sector 9,18.590461,73.948332,50.0,
+395,citizen_volunteer,True,busy,Sector 10,18.347073,73.953543,20.0,
+396,skilled_volunteer,True,available,Sector 11,18.361439,73.880451,35.0,Psychological & Community Support:Psychological First Aid:intermediate:5|Medical & First Aid:Emergency Triage:intermediate:12
+397,citizen_volunteer,True,busy,Sector 12,18.340052,73.888235,75.0,
+398,citizen_volunteer,True,available,Sector 1,18.413827,73.789515,35.0,
+399,citizen_volunteer,True,busy,Sector 2,18.405536,73.973308,20.0,
+400,skilled_volunteer,True,busy,Sector 3,18.471461,73.953131,75.0,Psychological & Community Support:Psychological First Aid:intermediate:5|Firefighting & Hazard Control:Hazardous Materials:advanced:0
+401,skilled_volunteer,True,available,Sector 4,18.56542,73.881817,10.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:beginner:7|Search & Rescue:Urban Search & Rescue:advanced:5"
+402,skilled_volunteer,False,available,Sector 5,18.208885,73.7667,10.0,Medical & First Aid:CPR & AED:beginner:8
+403,citizen_volunteer,True,busy,Sector 6,18.475115,73.441217,50.0,
+404,citizen_volunteer,True,unavailable,Sector 7,18.20734,74.037897,35.0,
+405,skilled_volunteer,True,unavailable,Sector 8,18.42327,73.658919,75.0,Firefighting & Hazard Control:Fire Suppression:advanced:2|Communications & IT:Field Mesh Networking:advanced:8
+406,skilled_volunteer,True,unavailable,Sector 9,18.496755,73.683749,50.0,Medical & First Aid:CPR & AED:advanced:2
+407,skilled_volunteer,True,available,Sector 10,18.745138,74.102097,10.0,Medical & First Aid:Trauma First Aid:advanced:9|Logistics & Transportation:Supply Convoy:intermediate:8
+408,citizen_volunteer,True,available,Sector 11,18.653896,73.925355,50.0,
+409,skilled_volunteer,True,available,Sector 12,18.424523,74.030012,35.0,Psychological & Community Support:Community Evacuation:intermediate:3|Firefighting & Hazard Control:Hazardous Materials:beginner:4
+410,skilled_volunteer,True,available,Sector 1,18.486021,73.70383,20.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:4|Logistics & Transportation:Forklift Operations:intermediate:8|Search & Rescue:Swiftwater Rescue:intermediate:6"
+411,skilled_volunteer,True,available,Sector 2,18.450764,74.031514,35.0,Communications & IT:Field Mesh Networking:advanced:9|Shelter & Food Management:Mass Shelter Intake:intermediate:11
+412,skilled_volunteer,True,available,Sector 3,18.757129,74.098692,75.0,Medical & First Aid:CPR & AED:intermediate:10|Shelter & Food Management:Mass Shelter Intake:expert:7|Search & Rescue:Urban Search & Rescue:expert:4
+413,citizen_volunteer,True,available,Sector 4,18.559128,73.496231,20.0,
+414,citizen_volunteer,False,available,Sector 5,18.200599,74.059521,10.0,
+415,citizen_volunteer,True,available,Sector 6,18.723319,74.020442,10.0,
+416,skilled_volunteer,True,unavailable,Sector 7,18.388733,73.831911,10.0,Firefighting & Hazard Control:Fire Suppression:advanced:8|Shelter & Food Management:Emergency Kitchen:advanced:2
+417,citizen_volunteer,True,available,Sector 8,18.596394,73.43027,35.0,
+418,skilled_volunteer,True,available,Sector 9,18.458444,73.994847,20.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:3"
+419,citizen_volunteer,True,available,Sector 10,18.609652,73.963278,50.0,
+420,citizen_volunteer,True,available,Sector 11,18.501235,74.085813,20.0,
+421,skilled_volunteer,True,busy,Sector 12,18.535141,74.23821,50.0,Medical & First Aid:Emergency Triage:intermediate:1
+422,skilled_volunteer,True,available,Sector 1,18.654549,73.904954,35.0,Medical & First Aid:Trauma First Aid:expert:1|Shelter & Food Management:Emergency Kitchen:advanced:8|Logistics & Transportation:Forklift Operations:advanced:7
+423,skilled_volunteer,False,unavailable,Sector 2,18.21814,74.059205,75.0,Psychological & Community Support:Psychological First Aid:advanced:9|Firefighting & Hazard Control:Fire Suppression:intermediate:10
+424,citizen_volunteer,True,unavailable,Sector 3,18.276713,73.711003,10.0,
+425,skilled_volunteer,True,busy,Sector 4,18.298241,73.602581,75.0,"Search & Rescue:Swiftwater Rescue:advanced:12|Technical, Electrical & Mechanics:Structural Shoring:advanced:7"
+426,skilled_volunteer,True,unavailable,Sector 5,18.446989,73.600722,10.0,Firefighting & Hazard Control:Fire Suppression:intermediate:9|Psychological & Community Support:Psychological First Aid:beginner:12|Search & Rescue:Swiftwater Rescue:intermediate:11
+427,citizen_volunteer,True,available,Sector 6,18.297939,74.022113,10.0,
+428,skilled_volunteer,True,available,Sector 7,18.569159,73.623634,50.0,Psychological & Community Support:Psychological First Aid:advanced:6|Communications & IT:Field Mesh Networking:beginner:8|Shelter & Food Management:Emergency Kitchen:intermediate:5
+429,skilled_volunteer,False,available,Sector 8,18.668363,73.786592,20.0,Psychological & Community Support:Psychological First Aid:intermediate:5
+430,citizen_volunteer,True,available,Sector 9,18.690753,73.717012,20.0,
+431,skilled_volunteer,True,available,Sector 10,18.605048,73.982248,20.0,Communications & IT:Amateur Radio Ops:beginner:0|Logistics & Transportation:Supply Convoy:beginner:9|Search & Rescue:Swiftwater Rescue:expert:4
+432,citizen_volunteer,True,available,Sector 11,18.634366,73.933495,35.0,
+433,citizen_volunteer,True,unavailable,Sector 12,18.583652,74.153271,10.0,
+434,skilled_volunteer,True,available,Sector 1,18.559928,74.082445,10.0,"Technical, Electrical & Mechanics:Emergency Generator Repair:intermediate:10|Firefighting & Hazard Control:Hazardous Materials:advanced:12|Communications & IT:Amateur Radio Ops:expert:2"
+435,skilled_volunteer,True,available,Sector 2,18.678177,73.840881,75.0,Shelter & Food Management:Emergency Kitchen:intermediate:3|Firefighting & Hazard Control:Fire Suppression:intermediate:9|Logistics & Transportation:Forklift Operations:beginner:8
+436,skilled_volunteer,True,available,Sector 3,18.24944,73.797394,10.0,Psychological & Community Support:Psychological First Aid:expert:3
+437,citizen_volunteer,True,available,Sector 4,18.633599,74.186061,35.0,
+438,skilled_volunteer,False,available,Sector 5,18.489039,74.069167,20.0,Logistics & Transportation:Supply Convoy:intermediate:2
+439,skilled_volunteer,True,available,Sector 6,18.695632,73.741883,20.0,Shelter & Food Management:Emergency Kitchen:advanced:12
+440,skilled_volunteer,True,busy,Sector 7,18.630459,73.97948,35.0,Psychological & Community Support:Community Evacuation:expert:2|Firefighting & Hazard Control:Fire Suppression:beginner:9
+441,skilled_volunteer,True,available,Sector 8,18.274085,74.064226,20.0,Psychological & Community Support:Community Evacuation:intermediate:1
+442,skilled_volunteer,True,available,Sector 9,18.627265,73.866796,20.0,Medical & First Aid:CPR & AED:advanced:8|Communications & IT:Amateur Radio Ops:intermediate:12
+443,skilled_volunteer,True,available,Sector 10,18.657079,73.894077,75.0,Logistics & Transportation:Supply Convoy:intermediate:8
+444,citizen_volunteer,True,busy,Sector 11,18.537011,74.098953,10.0,
+445,citizen_volunteer,True,available,Sector 12,18.387573,73.852883,75.0,
+446,citizen_volunteer,True,available,Sector 1,18.384337,73.677762,75.0,
+447,citizen_volunteer,True,unavailable,Sector 2,18.663586,73.837,50.0,
+448,citizen_volunteer,True,available,Sector 3,18.600575,74.014051,50.0,
+449,skilled_volunteer,True,available,Sector 4,18.727947,74.095953,75.0,Communications & IT:Amateur Radio Ops:intermediate:2|Firefighting & Hazard Control:Hazardous Materials:intermediate:9
+450,citizen_volunteer,True,available,Sector 5,18.659182,73.829192,20.0,
+451,skilled_volunteer,True,available,Sector 6,18.451235,73.707877,10.0,Logistics & Transportation:Supply Convoy:intermediate:1|Medical & First Aid:CPR & AED:intermediate:8
+452,skilled_volunteer,True,available,Sector 7,18.644461,73.437124,20.0,Medical & First Aid:Trauma First Aid:intermediate:10|Firefighting & Hazard Control:Hazardous Materials:intermediate:6|Search & Rescue:Swiftwater Rescue:intermediate:2
+453,skilled_volunteer,True,busy,Sector 8,18.656644,73.92575,10.0,Firefighting & Hazard Control:Fire Suppression:intermediate:10
+454,citizen_volunteer,True,available,Sector 9,18.839506,74.281342,10.0,
+455,skilled_volunteer,True,available,Sector 10,18.827306,73.848427,50.0,Shelter & Food Management:Emergency Kitchen:intermediate:5|Logistics & Transportation:Forklift Operations:advanced:10
+456,citizen_volunteer,True,available,Sector 11,18.687939,73.905963,35.0,
+457,skilled_volunteer,True,available,Sector 12,18.367366,74.103458,75.0,Medical & First Aid:Trauma First Aid:expert:8
+458,skilled_volunteer,True,available,Sector 1,18.667404,73.6818,20.0,"Technical, Electrical & Mechanics:Structural Shoring:intermediate:11|Logistics & Transportation:Supply Convoy:advanced:0|Psychological & Community Support:Community Evacuation:intermediate:12"
+459,skilled_volunteer,True,unavailable,Sector 2,18.27548,73.766183,10.0,Shelter & Food Management:Emergency Kitchen:intermediate:6|Firefighting & Hazard Control:Fire Suppression:advanced:11|Medical & First Aid:Emergency Triage:intermediate:10
+460,citizen_volunteer,True,available,Sector 3,18.703885,73.95006,20.0,
+461,citizen_volunteer,True,available,Sector 4,18.238219,74.072054,50.0,
+462,citizen_volunteer,True,available,Sector 5,18.433111,73.745875,20.0,
+463,skilled_volunteer,True,unavailable,Sector 6,18.266495,73.634862,75.0,Logistics & Transportation:Supply Convoy:intermediate:5
+464,citizen_volunteer,True,available,Sector 7,18.547765,73.618873,20.0,
+465,skilled_volunteer,True,available,Sector 8,18.491329,74.114524,75.0,Medical & First Aid:Emergency Triage:intermediate:12|Communications & IT:Field Mesh Networking:beginner:3
+466,skilled_volunteer,True,available,Sector 9,18.410136,73.595308,75.0,Firefighting & Hazard Control:Fire Suppression:advanced:7|Medical & First Aid:Emergency Triage:expert:9|Search & Rescue:Urban Search & Rescue:intermediate:3
+467,skilled_volunteer,True,unavailable,Sector 10,18.552031,73.779328,35.0,Medical & First Aid:Trauma First Aid:intermediate:7
+468,skilled_volunteer,True,available,Sector 11,18.446032,73.833162,75.0,Medical & First Aid:Emergency Triage:intermediate:1
+469,citizen_volunteer,True,available,Sector 12,18.263181,74.164825,50.0,
+470,skilled_volunteer,True,available,Sector 1,18.377431,73.709539,50.0,Search & Rescue:Urban Search & Rescue:expert:11|Shelter & Food Management:Mass Shelter Intake:advanced:11
+471,skilled_volunteer,True,available,Sector 2,18.717982,74.238128,10.0,Medical & First Aid:CPR & AED:beginner:9|Logistics & Transportation:Supply Convoy:advanced:5|Communications & IT:Field Mesh Networking:intermediate:5
+472,skilled_volunteer,True,available,Sector 3,18.335702,74.079098,20.0,"Medical & First Aid:CPR & AED:advanced:2|Technical, Electrical & Mechanics:Structural Shoring:beginner:11"
+473,skilled_volunteer,False,available,Sector 4,18.341763,73.925474,75.0,"Technical, Electrical & Mechanics:Structural Shoring:advanced:8"
+474,citizen_volunteer,True,available,Sector 5,18.188363,73.765244,35.0,
+475,citizen_volunteer,True,busy,Sector 6,18.319651,73.846886,10.0,
+476,skilled_volunteer,True,unavailable,Sector 7,18.691464,74.114229,20.0,Medical & First Aid:Trauma First Aid:advanced:6
+477,skilled_volunteer,True,busy,Sector 8,18.533838,73.831621,75.0,"Medical & First Aid:Emergency Triage:intermediate:4|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:7"
+478,citizen_volunteer,True,busy,Sector 9,18.760584,74.037606,20.0,
+479,skilled_volunteer,True,available,Sector 10,18.292555,73.673404,75.0,"Firefighting & Hazard Control:Hazardous Materials:intermediate:5|Technical, Electrical & Mechanics:Structural Shoring:intermediate:7"
+480,skilled_volunteer,True,busy,Sector 11,18.487767,73.836965,10.0,"Search & Rescue:Rope Rescue:intermediate:0|Technical, Electrical & Mechanics:Structural Shoring:advanced:2"
+481,skilled_volunteer,True,available,Sector 12,18.800581,73.781366,50.0,"Shelter & Food Management:Emergency Kitchen:intermediate:1|Technical, Electrical & Mechanics:Emergency Generator Repair:expert:12"
+482,skilled_volunteer,False,available,Sector 1,18.165104,73.81031,75.0,Medical & First Aid:Trauma First Aid:beginner:0
+483,citizen_volunteer,True,available,Sector 2,18.638342,73.810699,75.0,
+484,skilled_volunteer,True,available,Sector 3,18.443786,74.019251,20.0,Communications & IT:Amateur Radio Ops:intermediate:1|Logistics & Transportation:Forklift Operations:expert:6
+485,skilled_volunteer,True,busy,Sector 4,18.647679,73.908138,20.0,"Firefighting & Hazard Control:Hazardous Materials:intermediate:8|Technical, Electrical & Mechanics:Emergency Generator Repair:advanced:1|Communications & IT:Amateur Radio Ops:intermediate:9"
+486,skilled_volunteer,True,busy,Sector 5,18.043502,73.920373,50.0,Logistics & Transportation:Forklift Operations:intermediate:2
+487,skilled_volunteer,True,unavailable,Sector 6,18.801879,73.922357,75.0,Search & Rescue:Rope Rescue:intermediate:8|Medical & First Aid:Emergency Triage:intermediate:0
+488,skilled_volunteer,True,available,Sector 7,18.7089,73.711626,10.0,Shelter & Food Management:Emergency Kitchen:intermediate:4|Communications & IT:Field Mesh Networking:advanced:1|Search & Rescue:Urban Search & Rescue:advanced:0
+489,skilled_volunteer,True,available,Sector 8,18.312701,74.282456,50.0,Logistics & Transportation:Forklift Operations:expert:5|Search & Rescue:Urban Search & Rescue:advanced:0
+490,skilled_volunteer,True,available,Sector 9,18.278289,73.979558,35.0,Psychological & Community Support:Psychological First Aid:intermediate:5
+491,skilled_volunteer,True,unavailable,Sector 10,18.718925,73.769459,20.0,Search & Rescue:Urban Search & Rescue:advanced:6|Firefighting & Hazard Control:Fire Suppression:expert:10
+492,skilled_volunteer,True,available,Sector 11,18.467527,73.943218,75.0,Medical & First Aid:Trauma First Aid:intermediate:12|Psychological & Community Support:Psychological First Aid:beginner:8
+493,citizen_volunteer,True,unavailable,Sector 12,18.776502,73.684829,75.0,
+494,citizen_volunteer,True,available,Sector 1,18.266431,73.969539,10.0,
+495,citizen_volunteer,True,available,Sector 2,18.508928,73.799575,20.0,
+496,citizen_volunteer,False,available,Sector 3,18.481418,73.891414,75.0,
+497,skilled_volunteer,True,available,Sector 4,18.471198,73.692355,50.0,Medical & First Aid:Trauma First Aid:expert:0|Firefighting & Hazard Control:Fire Suppression:advanced:11
+498,skilled_volunteer,True,busy,Sector 5,18.438227,73.798859,75.0,Psychological & Community Support:Psychological First Aid:expert:3|Shelter & Food Management:Emergency Kitchen:beginner:2|Medical & First Aid:CPR & AED:advanced:1
+499,citizen_volunteer,True,available,Sector 6,18.271992,73.823306,20.0,
+500,skilled_volunteer,True,available,Sector 7,18.668472,74.029989,10.0,Logistics & Transportation:Forklift Operations:advanced:0|Shelter & Food Management:Mass Shelter Intake:beginner:6
+501,citizen_volunteer,True,busy,Sector 8,18.517852,73.807991,20.0,

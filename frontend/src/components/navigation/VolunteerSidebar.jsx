@@ -22,13 +22,15 @@ import {
   Sun,
   Moon,
   LogOut,
-  X
+  X,
+  BarChart3
 } from 'lucide-react';
 import NavItem from './NavItem';
 import IconButton from '../common/IconButton';
 import Badge from '../common/Badge';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
 
 export const VolunteerSidebar = ({
   isCollapsed = false,
@@ -39,6 +41,7 @@ export const VolunteerSidebar = ({
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { logout } = useAuth();
+  const { unreadCount } = useNotifications() || { unreadCount: 0 };
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -108,7 +111,6 @@ export const VolunteerSidebar = ({
               label="My Skills"
               icon={<Zap size={19} />}
               isCollapsed={isCollapsed && !isMobile}
-              badge={<Badge variant="primary" style={{ fontSize: '10px', padding: '1px 6px' }}>7</Badge>}
               onClick={isMobile ? onCloseMobile : undefined}
             />
             <NavItem
@@ -135,6 +137,20 @@ export const VolunteerSidebar = ({
           </ul>
         </div>
 
+        {/* Analytics Section */}
+        <div>
+          <div className="sidebar-section-title">ANALYTICS</div>
+          <ul className="sidebar-nav-list">
+            <NavItem
+              to="/volunteer/analytics"
+              label="Analytics"
+              icon={<BarChart3 size={19} />}
+              isCollapsed={isCollapsed && !isMobile}
+              onClick={isMobile ? onCloseMobile : undefined}
+            />
+          </ul>
+        </div>
+
         {/* Emergency Section */}
         <div>
           <div className="sidebar-section-title">EMERGENCY</div>
@@ -144,7 +160,6 @@ export const VolunteerSidebar = ({
               label="Emergencies"
               icon={<Flame size={19} color="var(--color-primary)" />}
               isCollapsed={isCollapsed && !isMobile}
-              badge={<Badge variant="critical" style={{ fontSize: '10px', padding: '1px 6px' }}>3 Active</Badge>}
               onClick={isMobile ? onCloseMobile : undefined}
             />
             <NavItem
@@ -208,7 +223,7 @@ export const VolunteerSidebar = ({
               label="Notifications"
               icon={<Bell size={19} />}
               isCollapsed={isCollapsed && !isMobile}
-              badge={<Badge variant="critical" style={{ fontSize: '10px', padding: '1px 6px' }}>1</Badge>}
+              badge={unreadCount > 0 ? <Badge variant="critical" style={{ fontSize: '10px', padding: '1px 6px' }}>{unreadCount}</Badge> : null}
               onClick={isMobile ? onCloseMobile : undefined}
             />
             <NavItem

@@ -8,6 +8,8 @@ PATCH /api/admin/users/{id}/role    — Change a user's role
 GET   /api/admin/stats              — Quick platform statistics
 """
 
+from datetime import datetime, timedelta, timezone
+import secrets
 from typing import List, Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,9 +17,10 @@ from pydantic import BaseModel, ConfigDict, EmailStr
 from sqlalchemy.orm import Session
 
 from app.database.dependencies import get_db
+from app.models.password_reset_token import PasswordResetToken
 from app.models.user import User
 from app.models.models import Skill, Emergency
-from app.utils.security import get_current_admin
+from app.utils.security import get_current_admin, hash_reset_token
 
 
 router = APIRouter(
@@ -54,6 +57,107 @@ class AdminUserView(BaseModel):
 class RoleUpdate(BaseModel):
     """Request body for changing a user's role."""
     role: str
+
+
+class StatusUpdate(BaseModel):
+    """Request body for activating/deactivating a user account."""
+    is_active: bool
+
+
+@router.patch(
+    "/users/{user_id}/status",
+    response_model=AdminUserView,
+    summary="Activate or deactivate a user account (admin only)",
+)
+def update_user_status(
+    user_id: int,
+    body: StatusUpdate,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
+):
+    """Activate or deactivate a user account. Admin cannot deactivate self."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    if cast(int, user.id) == cast(int, current_admin.id) and not body.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot deactivate your own admin account",
+        )
+
+    setattr(user, "is_active", body.is_active)
+    db.commit()
+    db.refresh(user)
+
+    from app.services.audit_service import AuditService
+    AuditService.record_event(
+        db=db,
+        action="USER_STATUS_CHANGE",
+        entity_type="user",
+        entity_id=cast(int, user.id),
+        actor_user_id=cast(int, current_admin.id),
+        outcome="success",
+        metadata={"is_active": body.is_active},
+    )
+    return user
+
+
+@router.post(
+    "/users/{user_id}/reset-token",
+    summary="Issue a single-use expiring password reset token for a user (admin recovery desk)",
+)
+def admin_issue_reset_token(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
+):
+    """
+    Generate a 15-minute single-use password reset token on behalf of an out-of-band verified user.
+    Only the SHA-256 hash is persisted; the raw token is returned once to the authenticated admin.
+    """
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    now = datetime.now(timezone.utc)
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id,
+        PasswordResetToken.used_at.is_(None),
+    ).update({"used_at": now}, synchronize_session=False)
+
+    raw_token = secrets.token_urlsafe(32)
+    expires_at = now + timedelta(minutes=15)
+    record = PasswordResetToken(
+        user_id=user.id,
+        token_hash=hash_reset_token(raw_token),
+        expires_at=expires_at,
+    )
+    db.add(record)
+    db.commit()
+
+    from app.services.audit_service import AuditService
+    AuditService.record_event(
+        db=db,
+        action="ADMIN_RESET_TOKEN_ISSUED",
+        entity_type="user",
+        entity_id=cast(int, user.id),
+        actor_user_id=cast(int, current_admin.id),
+        outcome="success",
+        metadata={"expires_in_minutes": 15},
+    )
+
+    return {
+        "user_id": user.id,
+        "reset_token": raw_token,
+        "expires_at": expires_at.isoformat(),
+    }
 
 
 # ---------------------------------------------------------------------------

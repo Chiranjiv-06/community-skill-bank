@@ -74,7 +74,7 @@ export const SimulationResultsView = ({
         <div className="sim-banner-content">
           <ShieldAlert size={18} style={{ color: 'var(--color-warning)', flexShrink: 0 }} />
           <span>
-            <strong>SIMULATION DATA — NOT A LIVE EMERGENCY:</strong> Projections derived from hypothetical parameters and simulated regional rosters ({demandMultiplier}x multiplier).
+            <strong>MODELED PROJECTION — NOT A LIVE EMERGENCY OR EMPIRICAL FIELD MEASUREMENT:</strong> Linear ramp mobilization curve and deduplicated capacity matching ({demandMultiplier}x multiplier).
           </span>
         </div>
         {executedAt && (

@@ -4,7 +4,7 @@ app/models/emergency_requirement.py
 SQLAlchemy EmergencyRequirement model — Staffing and skill requirements for disaster incidents.
 """
 
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -27,6 +27,7 @@ class EmergencyRequirement(Base):
     min_volunteers_needed = Column(Integer, default=1, nullable=False)
     min_proficiency = Column(String(20), default="intermediate", nullable=False)
     urgency = Column(String(20), default="medium", nullable=False)
+    requires_verification = Column(Boolean, default=False, nullable=False)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

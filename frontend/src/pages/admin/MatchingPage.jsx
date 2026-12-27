@@ -2,13 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   GitMerge,
-  Flame,
+  Sparkles,
   ArrowRight,
-  Filter,
   CheckCircle,
   AlertCircle,
-  Info,
-  ClipboardList
+  Info
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import Card from '../../components/common/Card';
@@ -17,6 +15,7 @@ import Button from '../../components/common/Button';
 import LoadingState from '../../components/states/LoadingState';
 import EmptyState from '../../components/states/EmptyState';
 import VolunteerMatchingSection from '../../components/emergency/VolunteerMatchingSection';
+import VolunteerRecommendationsSection from '../../components/emergency/VolunteerRecommendationsSection';
 import EmergencySeverityBadge from '../../components/emergency/EmergencySeverityBadge';
 import EmergencyStatusBadge from '../../components/emergency/EmergencyStatusBadge';
 import AssignmentCreationModal from '../../components/assignment/AssignmentCreationModal';
@@ -24,13 +23,15 @@ import emergencyService from '../../services/emergencyService';
 import matchingService from '../../services/matchingService';
 import assignmentService from '../../services/assignmentService';
 
-export const MatchingPage = () => {
+export const MatchingPage = ({ initialTab = 'recommendations' }) => {
   const navigate = useNavigate();
   const [emergencies, setEmergencies] = useState([]);
   const [selectedEmergencyId, setSelectedEmergencyId] = useState('');
   const [matches, setMatches] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [isLoading, setIsLoading] = useState(true);
-  const [isMatchingLoading, setIsMatchingLoading] = useState(false);
+  const [isDataLoading, setIsDataLoading] = useState(false);
 
   // Assignment Modal
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
@@ -60,33 +61,43 @@ export const MatchingPage = () => {
   useEffect(() => {
     if (!selectedEmergencyId) return;
 
-    const loadMatches = async () => {
-      setIsMatchingLoading(true);
+    const loadMatchingAndRecs = async () => {
+      setIsDataLoading(true);
       try {
-        const candidateMatches = await matchingService.getEmergencyMatches(selectedEmergencyId);
-        setMatches(candidateMatches);
+        const [candidateMatches, recs] = await Promise.all([
+          matchingService.getEmergencyMatches(selectedEmergencyId).catch((err) => {
+            console.error('[MatchingPage] Matches error:', err);
+            return [];
+          }),
+          matchingService.getEmergencyRecommendations(selectedEmergencyId).catch((err) => {
+            console.error('[MatchingPage] Recommendations error:', err);
+            return [];
+          })
+        ]);
+        setMatches(candidateMatches || []);
+        setRecommendations(recs || []);
       } catch (err) {
-        console.error('[MatchingPage] Error fetching matches:', err);
+        console.error('[MatchingPage] Error fetching matching/recommendations data:', err);
       } finally {
-        setIsMatchingLoading(false);
+        setIsDataLoading(false);
       }
     };
 
-    loadMatches();
+    loadMatchingAndRecs();
   }, [selectedEmergencyId]);
 
   const currentEmergency = emergencies.find((e) => e.id === selectedEmergencyId);
 
   if (isLoading) {
-    return <LoadingState message="Connecting to algorithmic matching engine..." minHeight="380px" />;
+    return <LoadingState message="Connecting to algorithmic matching & recommendation engine..." minHeight="380px" />;
   }
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
       {/* Page Header */}
       <PageHeader
-        title="Skill Matching Engine"
-        subtitle="Algorithmic volunteer matching pairing active crisis incident requirements with verified nearby responder profiles."
+        title="Volunteer Matching & Recommendations"
+        subtitle="Algorithmic responder matching and intelligent recommendations pairing active crisis incident requirements with verified responder profiles."
         icon={<GitMerge size={24} />}
         actions={
           currentEmergency && (
@@ -137,7 +148,7 @@ export const MatchingPage = () => {
         </div>
       )}
 
-      {/* Development State Notice */}
+      {/* Unified Engine Explanatory Notice */}
       <div
         style={{
           display: 'flex',
@@ -154,7 +165,7 @@ export const MatchingPage = () => {
       >
         <Info size={18} color="var(--color-primary)" style={{ flexShrink: 0 }} />
         <div>
-          <strong style={{ color: 'var(--text-primary)' }}>Frontend Matching Interface (Dev State):</strong> Displays candidate match records and calculated Match Scores. Match algorithms and scoring calculations are computed by backend microservices.
+          <strong style={{ color: 'var(--text-primary)' }}>Unified Incident Dispatch Engine:</strong> Integrates multi-factor candidate ranking and algorithmic suitability scoring. Inspect responder profiles and dispatch verified volunteers directly to incident operations.
         </div>
       </div>
 
@@ -205,12 +216,12 @@ export const MatchingPage = () => {
         </Card>
       )}
 
-      {/* Matching Results Section */}
+      {/* Main Unified Section */}
       {emergencies.length === 0 ? (
         <EmptyState
           icon={<GitMerge size={32} color="var(--text-muted)" />}
           title="No active emergencies available"
-          description="Create an emergency incident declaration before running candidate matching."
+          description="Create an emergency incident declaration before running candidate matching and recommendations."
           action={
             <Button variant="primary" onClick={() => navigate('/admin/emergencies')}>
               Go to Emergency Command
@@ -218,15 +229,57 @@ export const MatchingPage = () => {
           }
         />
       ) : (
-        <VolunteerMatchingSection
-          matches={matches}
-          isLoading={isMatchingLoading}
-          emergencyTitle={currentEmergency?.title || ''}
-          onAssign={(candidate) => {
-            setCandidateToAssign(candidate);
-            setIsAssignModalOpen(true);
-          }}
-        />
+        <div>
+          {/* Segmented Tab Controls */}
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-2)',
+              marginBottom: 'var(--space-5)',
+              borderBottom: '1px solid var(--border-subtle)',
+              paddingBottom: 'var(--space-3)'
+            }}
+          >
+            <Button
+              variant={activeTab === 'recommendations' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setActiveTab('recommendations')}
+              icon={<Sparkles size={15} />}
+            >
+              Ranked Recommendations ({recommendations.length})
+            </Button>
+            <Button
+              variant={activeTab === 'matches' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setActiveTab('matches')}
+              icon={<GitMerge size={15} />}
+            >
+              All Eligible Matches ({matches.length})
+            </Button>
+          </div>
+
+          {/* Active Tab Panel */}
+          {activeTab === 'recommendations' ? (
+            <VolunteerRecommendationsSection
+              recommendations={recommendations}
+              isLoading={isDataLoading}
+              onAssign={(candidate) => {
+                setCandidateToAssign(candidate);
+                setIsAssignModalOpen(true);
+              }}
+            />
+          ) : (
+            <VolunteerMatchingSection
+              matches={matches}
+              isLoading={isDataLoading}
+              emergencyTitle={currentEmergency?.title || ''}
+              onAssign={(candidate) => {
+                setCandidateToAssign(candidate);
+                setIsAssignModalOpen(true);
+              }}
+            />
+          )}
+        </div>
       )}
 
       {/* Assignment Modal */}
@@ -252,7 +305,7 @@ export const MatchingPage = () => {
         }}
         initialEmergency={currentEmergency}
         initialVolunteer={candidateToAssign}
-        initialSkill={candidateToAssign?.skill}
+        initialSkill={candidateToAssign?.skill || candidateToAssign?.requirement}
         isLoading={isSavingAssignment}
       />
     </div>

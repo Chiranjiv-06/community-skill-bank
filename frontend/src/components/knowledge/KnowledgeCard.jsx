@@ -1,6 +1,7 @@
 import React from 'react';
-import { BookOpen, Clock, Tag, ExternalLink, ShieldAlert, ArrowRight } from 'lucide-react';
+import { BookOpen, Clock, ChevronRight } from 'lucide-react';
 import Badge from '../common/Badge';
+import Button from '../common/Button';
 
 export const KnowledgeCard = ({ document, onSelect }) => {
   const {
@@ -8,8 +9,6 @@ export const KnowledgeCard = ({ document, onSelect }) => {
     summary,
     category,
     disasterType,
-    tags = [],
-    source,
     readingTime,
     priority
   } = document;
@@ -27,44 +26,49 @@ export const KnowledgeCard = ({ document, onSelect }) => {
 
   return (
     <div
-      className="card"
+      className="card knowledge-listing-item"
       style={{
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '20px',
+        padding: 'var(--space-4) var(--space-5)',
         border: priority === 'critical' ? '1px solid var(--color-critical-border)' : '1px solid var(--border-subtle)',
-        background: 'var(--bg-card)',
+        borderLeft: priority === 'critical' ? '4px solid var(--color-critical)' : '4px solid var(--color-primary)',
+        background: 'var(--bg-surface-elevated)',
         borderRadius: 'var(--radius-md)',
-        transition: 'transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast)',
-        cursor: 'pointer',
-        position: 'relative'
+        boxShadow: 'var(--shadow-sm)',
+        transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
+        minWidth: 0,
+        boxSizing: 'border-box'
       }}
-      onClick={() => onSelect(document)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(document);
-        }
-      }}
-      aria-label={`Open knowledge document: ${title}`}
     >
       <div>
-        {/* Top Badges */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '12px' }}>
+        {/* Top Badges & Meta */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            marginBottom: 'var(--space-2)',
+            flexWrap: 'wrap'
+          }}
+        >
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             <Badge variant="primary">{category}</Badge>
             <Badge variant="neutral">{disasterType}</Badge>
+            {getPriorityBadge(priority)}
           </div>
-          {getPriorityBadge(priority)}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--font-xs)', color: 'var(--text-muted)' }}>
+            <Clock size={12} />
+            <span>{readingTime || '4 min read'}</span>
+          </div>
         </div>
 
         {/* Title */}
         <h3
           style={{
-            margin: '0 0 8px 0',
+            margin: '0 0 var(--space-2) 0',
             fontSize: 'var(--font-base)',
             fontWeight: 700,
             lineHeight: 1.4,
@@ -74,67 +78,46 @@ export const KnowledgeCard = ({ document, onSelect }) => {
           {title}
         </h3>
 
-        {/* Summary */}
+        {/* Summary (Clean, concise) */}
         <p
           style={{
-            margin: '0 0 16px 0',
+            margin: '0 0 var(--space-3) 0',
             fontSize: 'var(--font-xs)',
             color: 'var(--text-secondary)',
-            lineHeight: 1.6,
+            lineHeight: 1.5,
             display: '-webkit-box',
-            WebkitLineClamp: 3,
+            WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden'
           }}
         >
           {summary}
         </p>
-
-        {/* Tags */}
-        {tags && tags.length > 0 && (
-          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '16px' }}>
-            {tags.slice(0, 4).map((t) => (
-              <span
-                key={t}
-                style={{
-                  fontSize: '10px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  color: 'var(--text-muted)',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  fontFamily: 'var(--font-mono)'
-                }}
-              >
-                #{t}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Footer Info */}
+      {/* Footer with View Details Button */}
       <div
         style={{
           borderTop: '1px solid var(--border-subtle)',
-          paddingTop: '12px',
+          paddingTop: 'var(--space-3)',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: 'var(--font-xs)',
-          color: 'var(--text-muted)'
+          justifyContent: 'flex-end',
+          alignItems: 'center'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Clock size={12} />
-          <span>{readingTime || '4 min read'}</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--color-orange-500)', fontWeight: 600 }}>
-          <span>Read Guide</span>
-          <ArrowRight size={14} />
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onSelect(document)}
+          icon={<BookOpen size={14} />}
+          endIcon={<ChevronRight size={14} />}
+        >
+          View Details
+        </Button>
       </div>
     </div>
   );
 };
 
 export default KnowledgeCard;
+
